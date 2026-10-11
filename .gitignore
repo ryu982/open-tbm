@@ -49,3 +49,5 @@ next-env.d.ts
 # Local working files and real account data (never commit)
 /account.xlsx
 /.manual-build/
+# Operational identifiers kept out of git (see AGENTS.md section 4)
+*.local.md
