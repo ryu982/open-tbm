@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- LAST-RECORDED-COMMIT: 8e0fd1f -->
+<!-- LAST-RECORDED-COMMIT: f0ff06a -->
 
 이 프로젝트의 모든 주요 변경을 기록한다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/), 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따른다. 기록 절차와 버전 규칙은 [AGENTS.md](AGENTS.md), 배포 식별자와 롤백 대상은 별도 비공개 운영 기록에서 관리한다.
 
