@@ -8,21 +8,26 @@
 
 ## [Unreleased]
 
-### Added
-- [T-261011-01] 변경 기록 체계 구성: CHANGELOG.md, 공통 작업 절차 AGENTS.md, Claude Code용 CLAUDE.md — 커밋 `9cf5ad6` · 작성: Claude Code · 2026-10-11
-- [T-261011-03] `$TBM_ROOT_DOMAIN` 접속 시 `$TBM_APP_DOMAIN` 이동 안내: 동기화 상태(대기 건수·오류·오프라인 보관함)에 따라 이동 버튼 또는 경고 표시. 이전 주소의 앱 서비스워커 해제, 랜딩 공개 후 `/sw.js` 자리에 쓸 해제 스크립트 `public/sw-retire.js` — 커밋 (다음 `[기록]` 커밋에서 기입) · 작성: Claude Code · 2026-10-11
-
-### Changed
-- [T-261011-03] 앱 주소 이전 준비: 공용 로드밸런서에 `$TBM_APP_DOMAIN` 인증서·경로 추가, 메일·참여 링크 기준 주소 `APP_ORIGIN`을 `$TBM_APP_DOMAIN`으로 바꾸는 절차와 랜딩 공개 단계 문서화(`docs/DOMAIN_MOVE.md`, `server/DEPLOYMENT.md`) — 커밋 (다음 `[기록]` 커밋에서 기입) · 작성: Claude Code · 2026-10-11
-
-### Security
-- [T-261011-02] AGENTS.md 배포 절차의 운영 식별자(프로젝트 ID·서비스 계정·버킷·서비스·도메인)를 변수로 바꾸고 실제 값을 git 제외 파일 `ops.local.md`로 분리 — 커밋 `8ca545c` · 작성: Claude Code · 2026-10-11
-
 ### 인수인계
-- ⏳ `$TBM_APP_DOMAIN` 개통: 후이즈 DNS A 레코드 추가(사용자) → 인증서 ACTIVE → API·메일 워커 `APP_ORIGIN` 전환. 절차: `docs/DOMAIN_MOVE.md` 1단계.
+- ✅ 2026-10-11 완료 — `$TBM_APP_DOMAIN` 개통: 후이즈 DNS A 레코드 추가(사용자) → 인증서 ACTIVE → API·메일 워커 `APP_ORIGIN` 전환. 절차: `docs/DOMAIN_MOVE.md` 1단계.
 - ⏳ `$TBM_ROOT_DOMAIN` 랜딩 공개 시: 로드밸런서 분리, `$TBM_ROOT_DOMAIN/sw.js` → 해제 스크립트, API 허용 목록에서 `https://$TBM_ROOT_DOMAIN` 제거(보안). 같은 문서 2단계.
 - ⏳ 2단계 출시 플래그 `COLLAPSE_LOCAL_REVISIONS`, `FOLLOW_UP_RECORDS`(`lib/vault/repository.ts`) 켜기. 조건: 1.0.0이 사용 중인 가장 오래된 버전이자 롤백 대상이 된 뒤. 켤 때 기존 `localOnly` 표식을 첫 실행에 한 번 지우거나 새 표식 키로 바꿔야 한다(코드 주석 참조).
 - ⏳ 1.0.0 운영 실사용 확인: 로그인 후 편집·동기화, 서명 메일 발송, 대면 서명 제출, 직원 일괄 등록. 배포 때 운영 자료로는 시험하지 않았다.
+
+## [1.1.0] - 2026-10-11
+
+앱 주소 `$TBM_APP_DOMAIN` 개통.
+
+### Added
+- [T-261011-01] 변경 기록 체계 구성: CHANGELOG.md, 공통 작업 절차 AGENTS.md, Claude Code용 CLAUDE.md — 커밋 `9cf5ad6` · 작성: Claude Code · 2026-10-11
+- [T-261011-03] `$TBM_ROOT_DOMAIN` 접속 시 `$TBM_APP_DOMAIN` 이동 안내: 동기화 상태(대기 건수·오류·오프라인 보관함)에 따라 이동 버튼 또는 경고 표시. 이전 주소의 앱 서비스워커 해제, 랜딩 공개 후 `/sw.js` 자리에 쓸 해제 스크립트 `public/sw-retire.js` — 커밋 `bc1cc8b` · 작성: Claude Code · 2026-10-11
+
+### Changed
+- [T-261011-03] 앱 주소 이전 준비: 공용 로드밸런서에 `$TBM_APP_DOMAIN` 인증서·경로 추가, 메일·참여 링크 기준 주소 `APP_ORIGIN`을 `$TBM_APP_DOMAIN`으로 바꾸는 절차와 랜딩 공개 단계 문서화(`docs/DOMAIN_MOVE.md`, `server/DEPLOYMENT.md`) — 커밋 `bc1cc8b` · 작성: Claude Code · 2026-10-11
+- [T-261011-04] 운영 전환: `$TBM_APP_DOMAIN` 인증서 발급·로드밸런서 연결, API·메일 워커 `APP_ORIGIN=https://$TBM_APP_DOMAIN`, 허용 출처 `legacy.example.test`·`$TBM_ROOT_DOMAIN`(랜딩 전환 전까지), TBM 리소스에 `app=tbm` 라벨 — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
+
+### Security
+- [T-261011-02] AGENTS.md 배포 절차의 운영 식별자(프로젝트 ID·서비스 계정·버킷·서비스·도메인)를 변수로 바꾸고 실제 값을 git 제외 파일 `ops.local.md`로 분리 — 커밋 `8ca545c` · 작성: Claude Code · 2026-10-11
 
 ## [1.0.0] - 2026-10-11
 
@@ -57,5 +62,6 @@
 - [기준선] 계정정보 암호화, RLS·런타임 DB 역할 분리, 다른 사업장 접근 차단 — 커밋 `0555d8e` · 작성: 미상(사후 기록) · 2026-09-09
 - [기준선] 실제 고객 계정 목록 `account.xlsx`와 로컬 작업 파일을 git 제외 대상에 추가 — 커밋 `0555d8e` · 작성: Claude Code · 2026-10-11
 
-[Unreleased]: https://github.com/ryu982/tbm/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ryu982/tbm/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/ryu982/tbm/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ryu982/tbm/releases/tag/v1.0.0
