@@ -56,6 +56,7 @@ import {
   type ContentItem,
 } from '@/lib/content';
 import { processImage } from '@/lib/photo';
+import { movedAppOrigin } from '@/lib/domain-move';
 import type { TBMStoragePort } from '@/lib/vault/port';
 import type { Account } from '@/lib/vault/api';
 import { briefingSnapshot, type Employee } from '@/lib/signatures';
@@ -844,7 +845,11 @@ export default function TBMApp({
       // A production cache on a dev origin can mix old CSS with new markup and
       // replay a stale HMR client. Retire only this app's worker/cache; records
       // and photos in localStorage must remain untouched.
-      if (process.env.NODE_ENV !== 'production') {
+      // A retired app address (lib/domain-move) is retired the same way: once
+      // it serves the landing page, a cached app shell would replace it on
+      // slow loads.
+      const retiredAddress = movedAppOrigin(window.location.hostname) !== null;
+      if (process.env.NODE_ENV !== 'production' || retiredAddress) {
         const isAppWorker = (worker: ServiceWorker | null) =>
           worker && new URL(worker.scriptURL).pathname === '/sw.js';
         const wasControlled = isAppWorker(navigator.serviceWorker.controller);
@@ -869,7 +874,9 @@ export default function TBMApp({
           );
         }
         // Reload once to release the old controller and request fresh assets.
-        if (wasControlled) window.location.reload();
+        // Not on a retired address: the editor may already hold input, and the
+        // unregistered worker stops controlling the page at the next visit.
+        if (wasControlled && !retiredAddress) window.location.reload();
         return;
       }
       await navigator.serviceWorker.register('/sw.js', {
