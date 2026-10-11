@@ -1,0 +1,27 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', 'asia-northeast3-docker.pkg.dev/$PROJECT_ID/tbm/web:$BUILD_ID', '.']
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', 'asia-northeast3-docker.pkg.dev/$PROJECT_ID/tbm/api:$BUILD_ID', 'server']
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        trap 'docker logs tbm-web-smoke; docker rm -f tbm-web-smoke' EXIT
+        docker run -d --name tbm-web-smoke -e PORT=8080 asia-northeast3-docker.pkg.dev/$PROJECT_ID/tbm/web:$BUILD_ID
+        docker exec tbm-web-smoke node --input-type=module -e '
+          import assert from "node:assert/strict";
+          assert.equal(process.versions.node.split(".")[0], "22");
+          console.log("Runtime:", process.version);
+          for (let attempt = 0; attempt < 60; attempt++) {
+            try { if ((await fetch("http://localhost:8080")).ok) process.exit(0); } catch {}
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+          throw new Error("Production server did not become ready");'
+        docker exec -i tbm-web-smoke node --input-type=module - http://localhost:8080 < tests/production-assets.mjs
+images:
+  - asia-northeast3-docker.pkg.dev/$PROJECT_ID/tbm/web:$BUILD_ID
+  - asia-northeast3-docker.pkg.dev/$PROJECT_ID/tbm/api:$BUILD_ID
+options:
+  logging: CLOUD_LOGGING_ONLY

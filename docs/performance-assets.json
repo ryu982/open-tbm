@@ -1,0 +1,40 @@
+[
+  {
+    "asset": "/_next/static/css/index.gAFTBEbk.css",
+    "identity": 203642,
+    "gzip": 32751,
+    "br": 30200
+  },
+  {
+    "asset": "/_next/static/chunks/index-Crk--Qw1.js",
+    "identity": 109272,
+    "gzip": 32123,
+    "br": 30520
+  },
+  {
+    "asset": "/_next/static/chunks/rolldown-runtime-hePW80VL.js",
+    "identity": 716
+  },
+  {
+    "asset": "/_next/static/chunks/framework-DTZGTDtF.js",
+    "identity": 190109,
+    "gzip": 58953,
+    "br": 55894
+  },
+  {
+    "asset": "/_next/static/chunks/vinext-HTVdYvia.js",
+    "identity": 111711,
+    "gzip": 32989,
+    "br": 31355
+  },
+  {
+    "asset": "/_next/static/chunks/layout-segment-context-PORbDGrX.js",
+    "identity": 496
+  },
+  {
+    "asset": "/_next/static/chunks/secure-tbm-app-C40cRnYa.js",
+    "identity": 270332,
+    "gzip": 81832,
+    "br": 77200
+  }
+]

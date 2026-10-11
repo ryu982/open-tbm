@@ -1,0 +1,43 @@
+name: desktop-release-candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-candidate:
+    runs-on: macos-latest
+    environment: desktop-release
+    steps:
+      # Replace every action tag with a reviewed immutable commit SHA before use.
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.14.0
+          package-manager-cache: false
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Install locked desktop dependencies
+        run: npm ci --prefix desktop
+      - name: Build, test, sign, and notarize candidate
+        run: npm run release:mac --prefix desktop -- --universal
+        env:
+          TBM_API_ORIGIN: ${{ vars.TBM_API_ORIGIN }}
+          TBM_APP_ORIGIN: ${{ vars.TBM_APP_ORIGIN }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Record candidate digests
+        run: shasum -a 256 desktop/release/* > desktop/release/SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-release-candidate
+          path: desktop/release/
+          if-no-files-found: error
+          retention-days: 7

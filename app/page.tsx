@@ -1,3 +1,3 @@
-import TBMApp from './tbm-app';
+import TBMApp from './secure-tbm-app';
 
 export default TBMApp;

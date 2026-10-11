@@ -36,3 +36,16 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+
+# Separate API and desktop packages
+**/node_modules/
+/server/dist/
+/desktop/dist/
+/desktop/release/
+**/*.tsbuildinfo
+!/server/.env.example
+!/.env.example
+
+# Local working files and real account data (never commit)
+/account.xlsx
+/.manual-build/
