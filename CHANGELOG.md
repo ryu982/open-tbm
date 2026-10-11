@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- LAST-RECORDED-COMMIT: 7fde4bd -->
+<!-- LAST-RECORDED-COMMIT: 6d4233d -->
 
 이 프로젝트의 모든 주요 변경을 기록한다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/), 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따른다. 기록 절차와 버전 규칙은 [AGENTS.md](AGENTS.md), 배포 식별자와 롤백 대상은 별도 비공개 운영 기록에서 관리한다.
 
@@ -9,7 +9,7 @@
 ## [Unreleased]
 
 ### Added
-- [T-261011-01] 변경 기록 체계 구성: CHANGELOG.md, 공통 작업 절차 AGENTS.md, Claude Code용 CLAUDE.md — 커밋 (다음 `[기록]` 커밋에서 기입) · 작성: Claude Code · 2026-10-11
+- [T-261011-01] 변경 기록 체계 구성: CHANGELOG.md, 공통 작업 절차 AGENTS.md, Claude Code용 CLAUDE.md — 커밋 `6d4233d` · 작성: Claude Code · 2026-10-11
 
 ### 인수인계
 - ⏳ 2단계 출시 플래그 `COLLAPSE_LOCAL_REVISIONS`, `FOLLOW_UP_RECORDS`(`lib/vault/repository.ts`) 켜기. 조건: 1.0.0이 사용 중인 가장 오래된 버전이자 롤백 대상이 된 뒤. 켤 때 기존 `localOnly` 표식을 첫 실행에 한 번 지우거나 새 표식 키로 바꿔야 한다(코드 주석 참조).
