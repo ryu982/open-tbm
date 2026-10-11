@@ -554,6 +554,12 @@ test("configuration accepts only bare production origins and JSON control bodies
   assert.equal(domains.missing.length, 0);
   assert.equal(domains.appOrigin, "https://legacy.example.test", "participation links retain the primary origin");
   assert.deepEqual(domains.additionalAppOrigins, ["https://tbm.example"]);
+  // Address move: links use app.tbm.example; the old addresses keep working.
+  const moved = loadConfig({ ...baseEnvironment, APP_ORIGIN: "https://app.tbm.example",
+    ADDITIONAL_APP_ORIGINS: "https://legacy.example.test,https://tbm.example" });
+  assert.equal(moved.missing.length, 0);
+  assert.equal(moved.appOrigin, "https://app.tbm.example");
+  assert.deepEqual(moved.additionalAppOrigins, ["https://legacy.example.test", "https://tbm.example"]);
   for (const value of ["*", "https://*.tbm.example", "http://tbm.example", "https://tbm.example/path", "https://tbm.example?q=1",
     "https://tbm.example#fragment", "https://user:pass@tbm.example", "https://tbm.example,", "https://tbm.example,invalid"]) {
     const invalidAdditional = loadConfig({ ...baseEnvironment, APP_ORIGIN: "https://legacy.example.test", ADDITIONAL_APP_ORIGINS: value });

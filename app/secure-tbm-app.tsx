@@ -13,6 +13,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  useSyncExternalStore,
   type SubmitEvent,
 } from 'react';
 import {
@@ -59,6 +60,8 @@ import type { Employee } from '@/lib/signatures';
 import {fetchSignatureEvidence} from '@/lib/signature-evidence';
 import {SignatureArchive} from './signature-archive';
 import { EmployeeManager } from './employee-manager';
+import { DomainMoveNotice } from './domain-move-notice';
+import { movedAppOrigin, moveReadiness } from '@/lib/domain-move';
 
 type Phase =
   | 'boot'
@@ -93,6 +96,7 @@ function sameBundle(left: VaultKeyBundle, right: VaultKeyBundle): boolean {
     JSON.stringify(canonical(bytesToJSON(right)))
   );
 }
+const subscribeNever = () => () => {};
 const EMPTY_STATUS: VaultStatus = {
   state: 'idle',
   pending: 0,
@@ -223,6 +227,13 @@ export default function SecureTBMApp() {
     limitBytes: number;
   } | null>(null);
   const [offline, setOffline] = useState(false);
+  // The server render does not know the host; the client reads it after
+  // hydration. The host never changes, so there is nothing to subscribe to.
+  const movedTo = useSyncExternalStore(
+    subscribeNever,
+    () => movedAppOrigin(window.location.hostname),
+    () => null,
+  );
   const [viewVersion, setViewVersion] = useState(0);
   const [remoteVersion, setRemoteVersion] = useState(0);
   const [remoteState, setRemoteState] = useState<'loading' | 'ready' | 'error'>(
@@ -1171,6 +1182,17 @@ export default function SecureTBMApp() {
           )}
         </div>
       </header>
+      {movedTo && (
+        <DomainMoveNotice
+          target={movedTo}
+          readiness={moveReadiness({
+            signedIn: phase === 'ready' && Boolean(account),
+            offlineVault: offline,
+            status,
+          })}
+          pending={status.pending}
+        />
+      )}
       {(error || notice) && !loginEmailError && (
         <div
           className={
