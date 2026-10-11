@@ -8,9 +8,12 @@
 
 ## [Unreleased]
 
+### Security
+- [T-261011-05] `tbm.kr`을 랜딩으로 넘김(랜딩 세션이 URL 맵 전환). 전환 직후 API `ADDITIONAL_APP_ORIGINS`에서 `https://tbm.kr` 제거(허용 출처 `legacy.example.test`만) — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
+
 ### 인수인계
 - ✅ 2026-10-11 완료 — `app.tbm.kr` 개통: 후이즈 DNS A 레코드 추가(사용자) → 인증서 ACTIVE → API·메일 워커 `APP_ORIGIN` 전환. 절차: `docs/DOMAIN_MOVE_APP_TBM_KR.md` 1단계.
-- ⏳ `tbm.kr` 랜딩 공개 시: 로드밸런서 분리, `tbm.kr/sw.js` → 해제 스크립트, API 허용 목록에서 `https://tbm.kr` 제거(보안). 같은 문서 2단계.
+- ✅ 2026-10-11 21:34~21:37 완료 — `tbm.kr` 랜딩 공개 시: 로드밸런서 분리, `tbm.kr/sw.js` → 해제 스크립트, API 허용 목록에서 `https://tbm.kr` 제거(보안). 같은 문서 2단계.
 - ⏳ 2단계 출시 플래그 `COLLAPSE_LOCAL_REVISIONS`, `FOLLOW_UP_RECORDS`(`lib/vault/repository.ts`) 켜기. 조건: 1.0.0이 사용 중인 가장 오래된 버전이자 롤백 대상이 된 뒤. 켤 때 기존 `localOnly` 표식을 첫 실행에 한 번 지우거나 새 표식 키로 바꿔야 한다(코드 주석 참조).
 - ⏳ 1.0.0 운영 실사용 확인: 로그인 후 편집·동기화, 서명 메일 발송, 대면 서명 제출, 직원 일괄 등록. 배포 때 운영 자료로는 시험하지 않았다.
 
