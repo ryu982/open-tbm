@@ -1,0 +1,43 @@
+{
+  "name": "tbm-cloudsql-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TBM ciphertext-only API for Cloud Run, Cloud SQL PostgreSQL, and private Cloud Storage.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "start": "node dist/server.js",
+    "dev": "tsx watch src/server.ts",
+    "migrate": "node dist/migrate.js",
+    "migrate:schema": "node dist/migrate-schema.js",
+    "bootstrap:admin": "node dist/bootstrap-admin.js",
+    "cleanup:staging": "node dist/cleanup-staging.js",
+    "cleanup:auth": "node dist/cleanup-auth.js",
+    "test": "node --import tsx --test test/*.test.ts",
+    "dispatch:signatures": "node dist/dispatch-signatures.js"
+  },
+  "dependencies": {
+    "@google-cloud/cloud-sql-connector": "1.12.0",
+    "@google-cloud/storage": "8.0.1",
+    "@hono/node-server": "2.1.1",
+    "hono": "4.13.7",
+    "nodemailer": "10.0.0",
+    "pg": "8.23.0",
+    "zod": "4.5.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "@types/node": "26.4.1",
+    "@types/nodemailer": "8.0.1",
+    "@types/pg": "8.23.1",
+    "tsx": "4.23.13",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "uuid": "11.1.1"
+  }
+}

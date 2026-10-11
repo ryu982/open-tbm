@@ -4,6 +4,7 @@ import {
   getDefaultContentResponses,
   type ContentFieldDefinition,
   type ContentFieldValue,
+  type ContentGuideSection,
   type ContentItem,
 } from './content';
 
@@ -14,6 +15,9 @@ export type Hazard = {
   outcome: string;
   control: string;
   status: '미조치' | '진행중' | '완료';
+  /** Optional owner and due date (YYYY-MM-DD) set during the briefing. */
+  assignee?: string;
+  dueDate?: string;
   /** Preserve fields from older/future risk-assessment versions. */
   [key: string]: unknown;
 };
@@ -47,6 +51,7 @@ export type ContentSnapshot = {
   sourceUrl: string;
   version: string;
   disclaimer: string;
+  guide?: ContentGuideSection[];
   fields?: ContentFieldDefinition[];
   presetLabel?: string;
   capturedAt?: number;
@@ -69,12 +74,15 @@ export type TBMLog = {
   id: string;
   date: string;
   time: string;
+  /** Optional end of the briefing (HH:MM), for attendance-time totals. */
+  endTime?: string;
   site: string;
   place: string;
   work: string;
   description: string;
   leader: string;
   attendees: string[];
+  employeeIds?: string[];
   riskAssessment: boolean;
   riskAssessmentDecision?: RiskDecision;
   hazards: Hazard[];
@@ -98,6 +106,20 @@ export type TBMLog = {
   completedAt?: number;
   /** Preserve fields introduced by future/legacy versions. */
   [key: string]: unknown;
+};
+
+/**
+ * Action follow-up kept outside the TBM record, so updating it never turns a
+ * completed (possibly signed) record back into a draft.
+ */
+export type HazardFollowUp = {
+  status: Hazard['status'];
+  assignee: string;
+  dueDate: string;
+  /** YYYY-MM-DD when the action was completed. */
+  resolvedAt: string;
+  note: string;
+  updatedAt: number;
 };
 
 export type ContentLibraryState = {
@@ -177,7 +199,11 @@ const asBoolean = (value: unknown, fallback = false) => {
     const normalized = value.trim().toLowerCase();
     if (['true', 'yes', 'y', '1', '예', '완료', 'checked'].includes(normalized))
       return true;
-    if (['false', 'no', 'n', '0', '아니오', '미완료', 'unchecked'].includes(normalized))
+    if (
+      ['false', 'no', 'n', '0', '아니오', '미완료', 'unchecked'].includes(
+        normalized,
+      )
+    )
       return false;
   }
   return fallback;
@@ -254,6 +280,41 @@ const validFieldType = (value: unknown): ContentFieldDefinition['type'] =>
   value === 'textarea' || value === 'boolean' || value === 'select'
     ? value
     : 'text';
+
+const normalizeGuide = (raw: unknown): ContentGuideSection[] | undefined => {
+  if (!Array.isArray(raw)) return undefined;
+  const guide = raw.flatMap((section) => {
+    if (!isRecord(section)) return [];
+    const title = asString(section.title).trim();
+    const items = asArray<unknown>(section.items)
+      .map((item) => asString(item).trim())
+      .filter(Boolean);
+    return title && items.length ? [{ title, items }] : [];
+  });
+  return guide.length ? guide : undefined;
+};
+
+const isPersistedGuide = (raw: unknown): boolean => {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 6) return false;
+  return raw.every((section) => {
+    if (!isRecord(section)) return false;
+    const title = asString(section.title).trim();
+    const items = section.items;
+    return (
+      Boolean(title) &&
+      title.length <= 80 &&
+      Array.isArray(items) &&
+      items.length > 0 &&
+      items.length <= 8 &&
+      items.every(
+        (item) =>
+          typeof item === 'string' &&
+          item.trim().length > 0 &&
+          item.length <= 300,
+      )
+    );
+  });
+};
 const CONTENT_CATEGORIES = [
   '루틴점검',
   'TBM 주제',
@@ -317,6 +378,7 @@ export function normalizeContentItem(
     sourceTitle: asString(raw.sourceTitle).trim(),
     sourceUrl: safeHttpUrl(raw.sourceUrl),
     disclaimer: asString(raw.disclaimer).trim(),
+    guide: normalizeGuide(raw.guide),
     builtinKey: asString(raw.builtinKey).trim() || undefined,
     presetLabel: asString(raw.presetLabel).trim() || undefined,
     fields: fields.length ? fields : undefined,
@@ -334,7 +396,9 @@ type NormalizedLibraryState = {
 };
 
 /** Validate the persisted CRUD envelope before normalizing it. */
-const isPersistedContentItem = (raw: unknown): raw is Record<string, unknown> => {
+const isPersistedContentItem = (
+  raw: unknown,
+): raw is Record<string, unknown> => {
   if (!isRecord(raw)) return false;
   const id = asString(raw.id).trim();
   const title = asString(raw.title).trim();
@@ -349,6 +413,7 @@ const isPersistedContentItem = (raw: unknown): raw is Record<string, unknown> =>
     return false;
   const sourceUrl = asString(raw.sourceUrl).trim();
   if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) return false;
+  if (raw.guide !== undefined && !isPersistedGuide(raw.guide)) return false;
   const reviewDate = asString(raw.reviewDate).trim();
   if (reviewDate && !/^\d{4}\.\d{2}$/.test(reviewDate)) return false;
   if (raw.fields === undefined) return true;
@@ -383,13 +448,11 @@ const isPersistedContentItem = (raw: unknown): raw is Record<string, unknown> =>
   return true;
 };
 
-const normalizeLibraryState = (
-  raw: unknown,
-): NormalizedLibraryState | null => {
+const normalizeLibraryState = (raw: unknown): NormalizedLibraryState | null => {
   if (!isRecord(raw)) return null;
   // The persisted contract is an envelope.  Treat missing/wrong top-level
   // members as malformed rather than silently treating them as empty arrays;
-  // the original value remains in localStorage while the UI offers reset.
+  // the original value remains in localStorage for recovery.
   const envelopeShapeValid =
     asNumber(raw.schemaVersion, Number.NaN) === 1 &&
     Array.isArray(raw.customItems) &&
@@ -490,14 +553,17 @@ export function loadContentLibrary(): {
         invalidCount: 1,
       };
     }
-    contentLibraryWriteBlocked = normalized.malformed || normalized.invalidCount > 0;
+    contentLibraryWriteBlocked =
+      normalized.malformed || normalized.invalidCount > 0;
     contentLibraryBlockedRaw = contentLibraryWriteBlocked ? raw : null;
     const errors: string[] = [];
     if (normalized.malformed)
-      errors.push('콘텐츠 라이브러리 형식이 올바르지 않습니다. 원본을 보존했습니다.');
+      errors.push(
+        '콘텐츠 라이브러리 형식이 올바르지 않습니다. 원본을 보존했습니다.',
+      );
     if (normalized.invalidCount)
       errors.push(
-        `${normalized.invalidCount}개의 손상된 콘텐츠 항목을 건너뛰었습니다. 원본을 보존했으며 초기화 전에는 저장할 수 없습니다.`,
+        `${normalized.invalidCount}개의 손상된 콘텐츠 항목을 건너뛰었습니다. 원본을 보존했으며 복구 전에는 저장할 수 없습니다.`,
       );
     if (normalized.remappedCustomCount)
       errors.push(
@@ -515,7 +581,7 @@ export function loadContentLibrary(): {
     contentLibraryWriteBlocked = true;
     // `raw` is scoped to the try block, so a parse/read failure cannot safely
     // identify a replacement value. Keeping a null marker still blocks writes
-    // until a clean reload/reset occurs.
+    // until a repaired library is loaded.
     contentLibraryBlockedRaw = null;
     return {
       state: emptyLibraryState(),
@@ -556,7 +622,7 @@ export function saveContentLibrary(
       return {
         ok: false,
         error: new Error(
-          '손상된 콘텐츠 라이브러리 원본을 보존 중입니다. 먼저 콘텐츠를 기본값으로 복원하세요.',
+          '콘텐츠 라이브러리를 안전하게 읽을 수 없어 원본을 보존하고 있습니다. 백업을 보관한 뒤 관리자에게 복구를 요청해 주세요.',
         ),
       };
     contentLibraryWriteBlocked = false;
@@ -615,29 +681,14 @@ export function mergeContentLibrary(
     // applied by the loader, so this is a defensive direct-call fallback.
     const id = uniqueContentId(
       item.id,
-      new Set([...DEFAULT_CONTENT.map((defaultItem) => defaultItem.id), ...byId.keys()]),
+      new Set([
+        ...DEFAULT_CONTENT.map((defaultItem) => defaultItem.id),
+        ...byId.keys(),
+      ]),
     );
     byId.set(id, cloneContentItem({ ...item, id, origin: 'custom' }));
   }
   return [...byId.values()];
-}
-
-export function resetContentLibrary():
-  | { ok: true }
-  | { ok: false; error: unknown } {
-  if (typeof window === 'undefined')
-    return {
-      ok: false,
-      error: new Error('브라우저 저장소를 사용할 수 없습니다.'),
-    };
-  try {
-    localStorage.removeItem(CONTENT_LIBRARY_KEY);
-    contentLibraryWriteBlocked = false;
-    contentLibraryBlockedRaw = null;
-    return { ok: true };
-  } catch (error) {
-    return { ok: false, error };
-  }
 }
 
 const checklistDefaults = [
@@ -706,8 +757,7 @@ const auditFieldArray = (raw: unknown, path: string, issues: string[]) => {
     const id = candidate.id;
     const label = candidate.label;
     if (
-      (hasOwn(candidate, 'id') &&
-        (typeof id !== 'string' || !id.trim())) ||
+      (hasOwn(candidate, 'id') && (typeof id !== 'string' || !id.trim())) ||
       !hasOwn(candidate, 'id') ||
       (hasOwn(candidate, 'label') &&
         (typeof label !== 'string' || !label.trim())) ||
@@ -722,7 +772,10 @@ const auditFieldArray = (raw: unknown, path: string, issues: string[]) => {
       candidate.type !== 'select'
     )
       addIssue(issues, fieldPath);
-    if (hasOwn(candidate, 'required') && typeof candidate.required !== 'boolean')
+    if (
+      hasOwn(candidate, 'required') &&
+      typeof candidate.required !== 'boolean'
+    )
       addIssue(issues, fieldPath);
     if (
       hasOwn(candidate, 'placeholder') &&
@@ -771,7 +824,8 @@ const auditSnapshot = (raw: unknown, path: string, issues: string[]) => {
     'builtinKey',
     'presetLabel',
   ]) {
-    if (hasOwn(raw, key) && typeof raw[key] !== 'string') addIssue(issues, path);
+    if (hasOwn(raw, key) && typeof raw[key] !== 'string')
+      addIssue(issues, path);
   }
   if (hasOwn(raw, 'id') && typeof raw.id === 'string' && !raw.id.trim())
     addIssue(issues, path);
@@ -783,6 +837,8 @@ const auditSnapshot = (raw: unknown, path: string, issues: string[]) => {
     )
       addIssue(issues, path);
   }
+  if (hasOwn(raw, 'guide') && !isPersistedGuide(raw.guide))
+    addIssue(issues, `${path}.guide`);
   if (
     hasOwn(raw, 'capturedAt') &&
     (typeof raw.capturedAt !== 'number' || !Number.isFinite(raw.capturedAt))
@@ -810,8 +866,7 @@ const auditPhoto = (raw: unknown, path: string, issues: string[]) => {
   if (
     typeof raw.dataUrl !== 'string' ||
     !raw.dataUrl ||
-    (hasOwn(raw, 'id') &&
-      (typeof raw.id !== 'string' || !raw.id.trim()))
+    (hasOwn(raw, 'id') && (typeof raw.id !== 'string' || !raw.id.trim()))
   )
     addIssue(issues, path);
   for (const key of [
@@ -823,7 +878,8 @@ const auditPhoto = (raw: unknown, path: string, issues: string[]) => {
     'timeZone',
     'watermarkVersion',
   ]) {
-    if (hasOwn(raw, key) && typeof raw[key] !== 'string') addIssue(issues, path);
+    if (hasOwn(raw, key) && typeof raw[key] !== 'string')
+      addIssue(issues, path);
   }
   if (hasOwn(raw, 'include') && typeof raw.include !== 'boolean')
     addIssue(issues, path);
@@ -835,7 +891,8 @@ const auditHazard = (raw: unknown, path: string, issues: string[]) => {
     return;
   }
   for (const key of ['id', 'name', 'outcome', 'control']) {
-    if (hasOwn(raw, key) && typeof raw[key] !== 'string') addIssue(issues, path);
+    if (hasOwn(raw, key) && typeof raw[key] !== 'string')
+      addIssue(issues, path);
   }
   if (hasOwn(raw, 'id') && typeof raw.id === 'string' && !raw.id.trim())
     addIssue(issues, path);
@@ -861,10 +918,7 @@ const auditEntry = (raw: unknown, path: string, issues: string[]) => {
     return;
   }
   auditSnapshot(raw.snapshot, `${path}.snapshot`, issues);
-  if (
-    hasOwn(raw, 'id') &&
-    (typeof raw.id !== 'string' || !raw.id.trim())
-  )
+  if (hasOwn(raw, 'id') && (typeof raw.id !== 'string' || !raw.id.trim()))
     addIssue(issues, path);
   if (
     hasOwn(raw, 'contentId') &&
@@ -883,23 +937,31 @@ const auditEntry = (raw: unknown, path: string, issues: string[]) => {
       addIssue(issues, path);
       return;
     }
-    const definitions = isRecord(raw.snapshot) && Array.isArray(raw.snapshot.fields)
-      ? raw.snapshot.fields.filter(isRecord)
-      : [];
+    const definitions =
+      isRecord(raw.snapshot) && Array.isArray(raw.snapshot.fields)
+        ? raw.snapshot.fields.filter(isRecord)
+        : [];
     const definitionTypes = new Map(
       definitions
         .filter((definition) => typeof definition.id === 'string')
         .map((definition) => [definition.id as string, definition.type]),
     );
     for (const [key, value] of Object.entries(raw.responses)) {
-      if (typeof value !== 'string' && typeof value !== 'boolean' && value !== null) {
+      if (
+        typeof value !== 'string' &&
+        typeof value !== 'boolean' &&
+        value !== null
+      ) {
         addIssue(issues, path);
         continue;
       }
       const type = definitionTypes.get(key);
       if (
         (type === 'boolean' && value !== null && typeof value !== 'boolean') ||
-        (type !== undefined && type !== 'boolean' && value !== null && typeof value !== 'string')
+        (type !== undefined &&
+          type !== 'boolean' &&
+          value !== null &&
+          typeof value !== 'string')
       )
         addIssue(issues, path);
     }
@@ -922,16 +984,14 @@ const auditNestedLogData = (raw: Record<string, unknown>, issues: string[]) => {
       addIssue(issues, key);
       continue;
     }
-    (raw[key] as unknown[]).forEach((item, index) => audit(item, `${key}[${index}]`, issues));
+    (raw[key] as unknown[]).forEach((item, index) =>
+      audit(item, `${key}[${index}]`, issues),
+    );
   }
 };
 
 const normalizePhoto = (raw: unknown, index: number): Photo | null => {
-  if (
-    !isRecord(raw) ||
-    typeof raw.dataUrl !== 'string' ||
-    !raw.dataUrl
-  )
+  if (!isRecord(raw) || typeof raw.dataUrl !== 'string' || !raw.dataUrl)
     return null;
   return {
     ...raw,
@@ -986,6 +1046,7 @@ const snapshotFromRaw = (
     sourceUrl: safeHttpUrl(raw.sourceUrl),
     version: asString(raw.version, '1.0'),
     disclaimer: asString(raw.disclaimer),
+    guide: normalizeGuide(raw.guide),
     fields: fields.length ? fields : undefined,
     presetLabel: asString(raw.presetLabel).trim() || undefined,
     capturedAt: Number.isFinite(capturedAt) ? capturedAt : undefined,
@@ -1004,6 +1065,10 @@ const snapshotFromContent = (item: ContentItem): ContentSnapshot => ({
   sourceUrl: item.sourceUrl,
   version: item.version,
   disclaimer: item.disclaimer,
+  guide: item.guide?.map((section) => ({
+    ...section,
+    items: [...section.items],
+  })),
   fields: item.fields?.map((definition) => ({
     ...definition,
     options: definition.options ? [...definition.options] : undefined,
@@ -1083,6 +1148,10 @@ const normalizeEntry = (
     snapshot: {
       ...base.snapshot,
       ...snapshot,
+      guide: snapshot.guide?.map((section) => ({
+        ...section,
+        items: [...section.items],
+      })),
       fields: snapshot.fields?.map((field) => ({
         ...field,
         options: field.options ? [...field.options] : undefined,
@@ -1094,6 +1163,10 @@ const normalizeEntry = (
 
 const cloneSnapshotVariant = (snapshot: ContentSnapshot): ContentSnapshot => ({
   ...snapshot,
+  guide: snapshot.guide?.map((section) => ({
+    ...section,
+    items: [...section.items],
+  })),
   fields: snapshot.fields?.map((field) => ({
     ...field,
     options: field.options ? [...field.options] : undefined,
@@ -1164,7 +1237,8 @@ const dedupeEntries = (entries: TBMContentEntry[]): TBMContentEntry[] => {
         const alternatives = Array.isArray(responseVariants[key])
           ? [...responseVariants[key]]
           : [];
-        if (!alternatives.some((item) => item === value)) alternatives.push(value);
+        if (!alternatives.some((item) => item === value))
+          alternatives.push(value);
         responseVariants[key] = alternatives;
       }
     }
@@ -1203,12 +1277,14 @@ const normalizeAttendees = (raw: unknown): string[] => {
 const normalizeChecklist = (raw: unknown): Record<string, boolean> => {
   const checklist: Record<string, boolean> = {};
   if (isRecord(raw)) {
-    for (const [key, value] of Object.entries(raw)) checklist[key] = asBoolean(value);
+    for (const [key, value] of Object.entries(raw))
+      checklist[key] = asBoolean(value);
     return checklist;
   }
   if (Array.isArray(raw)) {
     raw.forEach((item, index) => {
-      if (typeof item === 'string' && item.trim()) checklist[item.trim()] = true;
+      if (typeof item === 'string' && item.trim())
+        checklist[item.trim()] = true;
       if (isRecord(item)) {
         const label = asString(item.label, asString(item.name)).trim();
         if (label)
@@ -1279,7 +1355,8 @@ const entryMatchesBriefingProjection = (entry: TBMContentEntry) => {
 /** A false answer is meaningful; blank strings and null defaults are not. */
 const entryHasResponseSource = (entry: TBMContentEntry) =>
   Object.values(entry.responses).some(
-    (value) => typeof value === 'boolean' || (typeof value === 'string' && value.trim()),
+    (value) =>
+      typeof value === 'boolean' || (typeof value === 'string' && value.trim()),
   );
 
 const textField = (
@@ -1413,10 +1490,14 @@ const projectionSourcesFromEntries = (
   entries: TBMContentEntry[],
 ): ProjectionSources => {
   const responseEntries = entries.filter(entryHasResponseSource);
-  const selectedResponseEntries = responseEntries.filter((entry) => entry.selected);
+  const selectedResponseEntries = responseEntries.filter(
+    (entry) => entry.selected,
+  );
   const deselectedEntries = entries.filter((entry) => !entry.selected);
   const responseChecklist = responseEntries.some(entryMatchesRoutineProjection);
-  const responseExercise = responseEntries.some(entryMatchesStretchingProjection);
+  const responseExercise = responseEntries.some(
+    entryMatchesStretchingProjection,
+  );
   const responseBriefing = responseEntries.some(entryMatchesBriefingProjection);
   const selectedChecklist = selectedResponseEntries.some(
     entryMatchesRoutineProjection,
@@ -1427,11 +1508,15 @@ const projectionSourcesFromEntries = (
   const selectedBriefing = selectedResponseEntries.some(
     entryMatchesBriefingProjection,
   );
-  const deselectedChecklist = deselectedEntries.some(entryMatchesRoutineProjection);
+  const deselectedChecklist = deselectedEntries.some(
+    entryMatchesRoutineProjection,
+  );
   const deselectedExercise = deselectedEntries.some(
     entryMatchesStretchingProjection,
   );
-  const deselectedBriefing = deselectedEntries.some(entryMatchesBriefingProjection);
+  const deselectedBriefing = deselectedEntries.some(
+    entryMatchesBriefingProjection,
+  );
   return {
     checklist: responseChecklist || deselectedChecklist,
     exercise: responseExercise || deselectedExercise,
@@ -1456,7 +1541,9 @@ const trustedEntryForSnapshot = (
   if (snapshotIdentity.state !== 'single') return undefined;
   const roleEntries = entries.filter((entry) => {
     const identity = entryProjectionIdentity(entry);
-    return identity.state === 'single' && identity.role === snapshotIdentity.role;
+    return (
+      identity.state === 'single' && identity.role === snapshotIdentity.role
+    );
   });
   const directEntries = roleEntries.filter(
     (entry) =>
@@ -1466,7 +1553,9 @@ const trustedEntryForSnapshot = (
   if (directEntries.length === 1) return directEntries[0];
   const roleSnapshots = snapshots.filter((candidate) => {
     const identity = snapshotProjectionIdentity(candidate);
-    return identity.state === 'single' && identity.role === snapshotIdentity.role;
+    return (
+      identity.state === 'single' && identity.role === snapshotIdentity.role
+    );
   });
   // Historical snapshots sometimes received a new id. Inherit an explicit
   // selection only when there is exactly one trustworthy candidate on both
@@ -1566,8 +1655,7 @@ const snapshotEntriesWithFlatResponses = (
     !sources.checklist &&
     hasMeaningfulChecklistValues(checklist, schemaVersion);
   let exercisePending =
-    !sources.exercise &&
-    hasMeaningfulExerciseProjection(raw, schemaVersion);
+    !sources.exercise && hasMeaningfulExerciseProjection(raw, schemaVersion);
   let briefingPending = !sources.briefing
     ? briefingKeys.filter((key) => asString(raw[key]).trim())
     : [];
@@ -1813,8 +1901,10 @@ const syntheticEntries = (
   }
   return {
     entries,
-    preserveChecklistProjection: hasStoredChecklist && sources.preserveChecklist,
-    preserveBriefingProjection: hasBriefingProjection && sources.preserveBriefing,
+    preserveChecklistProjection:
+      hasStoredChecklist && sources.preserveChecklist,
+    preserveBriefingProjection:
+      hasBriefingProjection && sources.preserveBriefing,
   };
 };
 
@@ -1886,7 +1976,8 @@ const normalizeLogWithDiagnostics = (
       return Number.isFinite(asNumber(value, Number.NaN));
     return asString(value).trim().length > 0;
   });
-  if (!hasLegacyIdentity) return { log: null, issues: [], futureVersion: false };
+  if (!hasLegacyIdentity)
+    return { log: null, issues: [], futureVersion: false };
   const issues: string[] = [];
   auditNestedLogData(raw, issues);
   const stableTimestamp = asNumber(raw.updatedAt, asNumber(raw.createdAt, 0));
@@ -1946,8 +2037,8 @@ const normalizeLogWithDiagnostics = (
     if (!isRecord(hazard)) return false;
     return Boolean(
       asString(hazard.name).trim() ||
-        asString(hazard.outcome).trim() ||
-        asString(hazard.control).trim(),
+      asString(hazard.outcome).trim() ||
+      asString(hazard.control).trim(),
     );
   });
   const decision: RiskDecision =
@@ -1960,8 +2051,8 @@ const normalizeLogWithDiagnostics = (
         : status === 'completed' && hasLegacyHazards
           ? 'yes'
           : status === 'completed'
-          ? 'no'
-          : 'unanswered';
+            ? 'no'
+            : 'unanswered';
   const hazards: Hazard[] = asArray<unknown>(raw.hazards)
     .filter(isRecord)
     .map((hazard, hazardIndex) => ({
@@ -1991,6 +2082,7 @@ const normalizeLogWithDiagnostics = (
     description: asString(raw.description),
     leader: asString(raw.leader),
     attendees: normalizeAttendees(raw.attendees),
+    ...(raw.employeeIds!==undefined ? {employeeIds:[...new Set(asArray<unknown>(raw.employeeIds).filter((id):id is string=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)))]} : {}),
     riskAssessment: decision === 'yes',
     riskAssessmentDecision: decision,
     hazards,
@@ -2111,9 +2203,18 @@ const mergeDuplicateLog = (primary: TBMLog, incoming: TBMLog): TBMLog => {
   return {
     ...incoming,
     ...primary,
-    attendees: uniqueValues([...(primary.attendees ?? []), ...(incoming.attendees ?? [])]),
-    hazards: uniqueValues([...(primary.hazards ?? []), ...(incoming.hazards ?? [])]),
-    photos: uniqueValues([...(primary.photos ?? []), ...(incoming.photos ?? [])]),
+    attendees: uniqueValues([
+      ...(primary.attendees ?? []),
+      ...(incoming.attendees ?? []),
+    ]),
+    hazards: uniqueValues([
+      ...(primary.hazards ?? []),
+      ...(incoming.hazards ?? []),
+    ]),
+    photos: uniqueValues([
+      ...(primary.photos ?? []),
+      ...(incoming.photos ?? []),
+    ]),
     checklist: { ...incoming.checklist, ...primary.checklist },
     tbmContents,
     contentSnapshots,

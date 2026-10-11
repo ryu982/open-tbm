@@ -1,0 +1,11 @@
+extends: ./electron-builder.yml
+mac:
+  identity: null
+  hardenedRuntime: false
+  notarize: false
+  target:
+    - dir
+win:
+  signAndEditExecutable: false
+  target:
+    - dir

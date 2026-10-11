@@ -1,0 +1,40 @@
+appId: kr.tbm.secure
+productName: TBM 안전기록
+copyright: Copyright © NOMUSA
+electronVersion: 44.2.0
+asar: true
+npmRebuild: false
+compression: maximum
+artifactName: tbm-secure-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+  buildResources: build
+files:
+  - package.json
+  - dist/main/**
+  - dist/renderer/**
+afterPack: build/after-pack.cjs
+publish: null
+mac:
+  category: public.app-category.business
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  notarize: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.inherit.plist
+  target:
+    - dmg
+    - zip
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false

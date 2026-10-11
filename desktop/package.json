@@ -1,0 +1,37 @@
+{
+  "name": "@tbm/installed-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hardened, locally bundled Electron client for TBM E2EE data",
+  "main": "dist/main/main.cjs",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "validate:builder": "node build/validate-builder-config.cjs",
+    "build:renderer": "vite build --config vite.renderer.config.ts",
+    "build:electron": "vite build --config vite.electron.config.ts",
+    "build": "npm run build:renderer && npm run build:electron",
+    "verify": "npm run test && npm run typecheck && npm run validate:builder && npm run build",
+    "start:local": "npm run build && electron .",
+    "pack:unsigned": "npm run verify && electron-builder --dir --config electron-builder.dev.yml --publish never",
+    "release:mac": "node build/release-gate.mjs mac && npm run verify && electron-builder --mac --config electron-builder.yml --publish never",
+    "release:win": "node build/release-gate.mjs win && npm run verify && electron-builder --win --config electron-builder.yml --publish never"
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@tailwindcss/postcss": "4.2.1",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@vitejs/plugin-react": "6.1.1",
+    "electron": "44.2.0",
+    "electron-builder": "26.15.3",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "vite": "8.2.2"
+  }
+}

@@ -29,6 +29,8 @@
     "build/**",
     "dist/**",
     "coverage/**",
+    "desktop/**",
+    "server/**",
     "next-env.d.ts"
   ],
   "rules": {

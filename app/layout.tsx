@@ -17,7 +17,12 @@ export const metadata: Metadata = {
   description: '작업 전 안전보건점검회의 기록을 기기에 안전하게 저장합니다.',
   manifest: '/manifest.webmanifest',
 };
-export const viewport = { themeColor: '#0c2533', width: 'device-width', initialScale: 1 };
+export const viewport = {
+  themeColor: '#132b3a',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export default function RootLayout({
   children,
