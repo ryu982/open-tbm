@@ -11,6 +11,9 @@
 ### Added
 - [T-261011-01] 변경 기록 체계 구성: CHANGELOG.md, 공통 작업 절차 AGENTS.md, Claude Code용 CLAUDE.md — 커밋 `6d4233d` · 작성: Claude Code · 2026-10-11
 
+### Security
+- [T-261011-02] AGENTS.md 배포 절차의 운영 식별자(프로젝트 ID·서비스 계정·버킷·서비스·도메인)를 변수로 바꾸고 실제 값을 git 제외 파일 `ops.local.md`로 분리 — 커밋 (다음 `[기록]` 커밋에서 기입) · 작성: Claude Code · 2026-10-11
+
 ### 인수인계
 - ⏳ 2단계 출시 플래그 `COLLAPSE_LOCAL_REVISIONS`, `FOLLOW_UP_RECORDS`(`lib/vault/repository.ts`) 켜기. 조건: 1.0.0이 사용 중인 가장 오래된 버전이자 롤백 대상이 된 뒤. 켤 때 기존 `localOnly` 표식을 첫 실행에 한 번 지우거나 새 표식 키로 바꿔야 한다(코드 주석 참조).
 - ⏳ 1.0.0 운영 실사용 확인: 로그인 후 편집·동기화, 서명 메일 발송, 대면 서명 제출, 직원 일괄 등록. 배포 때 운영 자료로는 시험하지 않았다.

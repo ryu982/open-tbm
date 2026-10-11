@@ -42,20 +42,24 @@ git status --short
 
 ## 4. 운영 배포 (Google Cloud)
 
-운영 값은 git에서 제외한 `ops.local.md`의 환경변수로 지정한다.
+프로젝트 ID, 서비스 계정, 버킷, 서비스 이름, 도메인 같은 실제 값은 git에서 제외한 `ops.local.md`에 있다. 저장소가 공개되더라도 내부 구성이 드러나지 않게 하기 위해서다. 이 문서와 커밋에는 실제 값 대신 아래 변수만 쓴다. `ops.local.md`가 없으면 운영 담당자에게 받는다.
 
-1. **범위 확인**: 현재 운영 리비전을 조회하고, 직전 빌드 원본(`gs://example-project-build-source/source/…tgz`, `gcloud builds describe <ID>`로 경로 확인)을 받아 로컬과 파일 단위로 비교한다. 의도하지 않은 변경이 섞여 배포되는 것을 막기 위해서다.
+`$TBM_PROJECT` `$TBM_REGION` `$TBM_BUILD_SA` `$TBM_SOURCE_BUCKET` `$TBM_API_SERVICE` `$TBM_WEB_SERVICE` `$TBM_MAIL_JOB` `$TBM_DOMAINS`
+
+배포 명령 앞에 `ops.local.md`의 `export` 줄을 실행한다. 로컬 gcloud 기본 프로젝트가 운영과 다르므로 모든 명령에 `--project`와 `--region`을 붙인다.
+
+1. **범위 확인**: 현재 운영 리비전을 조회하고, 직전 빌드 원본(`$TBM_SOURCE_BUCKET/source/…tgz`, `gcloud builds describe <ID>`로 경로 확인)을 받아 로컬과 파일 단위로 비교한다. 의도하지 않은 변경이 섞여 배포되는 것을 막기 위해서다.
 2. **검사**: 2-3의 검증을 모두 통과시킨다.
 3. **빌드**: 전용 빌드 계정과 소스 버킷을 쓴다.
    ```bash
    gcloud builds submit . --project "$TBM_PROJECT" --region "$TBM_REGION" --config cloudbuild.yaml --service-account "$TBM_BUILD_SA" --gcs-source-staging-dir "$TBM_SOURCE_BUCKET/source"
    ```
-4. **0% 기동**: API → 웹 순서로 `gcloud run deploy <서비스> --image <digest 이미지> --no-traffic --tag <태그>`. 배포 전후 서비스 spec을 비교해 이미지 외 설정(환경변수, 비밀 참조, 리소스, ingress)이 그대로인지 확인하고, 리비전 Ready와 STARTUP probe 성공을 로그로 확인한다. ingress가 `internal-and-cloud-load-balancing`이라 태그 URL은 외부에서 404가 정상이다.
-5. **전환**: `gcloud run services update-traffic <서비스> --to-revisions <리비전>=100`. `https://tbm.kr`과 `https://legacy.example.test`에서 `/healthz` ok, 비로그인 `/api/v1/me` 401, 로그인 화면을 확인하고 ERROR·5xx 로그가 없는지 본 뒤 `--remove-tags`로 태그를 지운다.
+4. **0% 기동**: API → 웹 순서로 `gcloud run deploy <서비스> --image <digest 이미지> --no-traffic --tag <태그>`. 배포 전후 서비스 spec을 비교해 이미지 외 설정(환경변수, 비밀 참조, 리소스, ingress)이 그대로인지 확인하고, 리비전 Ready와 STARTUP probe 성공을 로그로 확인한다. 서비스가 로드밸런서 경유 요청만 받으므로 태그 URL은 외부에서 404가 정상이다.
+5. **전환**: `gcloud run services update-traffic <서비스> --to-revisions <리비전>=100`. `$TBM_DOMAINS`의 모든 도메인에서 `/healthz` ok, 비로그인 `/api/v1/me` 401, 로그인 화면을 확인하고 ERROR·5xx 로그가 없는지 본 뒤 `--remove-tags`로 태그를 지운다.
 6. **기록**: 실제 배포 증빙은 git 밖의 비공개 운영 기록에 남기고, CHANGELOG에는 기능과 버전만 적는다.
 
 - DB 마이그레이션이 있으면 [server/DEPLOYMENT.md](server/DEPLOYMENT.md) 절차대로 백업 성공을 먼저 확인한다.
-- 메일 워커 Job `tbm-signature-mail`은 별도 이미지를 쓴다. `server/src/signature-dispatch.ts`, `dispatch-signatures.ts`, `mail.ts`가 바뀐 경우에만 Job 이미지를 갱신한다.
+- 메일 워커 Job `$TBM_MAIL_JOB`은 별도 이미지를 쓴다. `server/src/signature-dispatch.ts`, `dispatch-signatures.ts`, `mail.ts`가 바뀐 경우에만 Job 이미지를 갱신한다.
 - 운영 자료(실제 사업장·일지·메일)로 시험하지 않는다. 고객 데이터가 섞이거나 실제 메일이 나가기 때문이다.
 
 ## 5. 버전 규칙
@@ -71,5 +75,6 @@ git status --short
 - `account.xlsx`: 실제 고객사명과 이메일이 들어 있다.
 - `.env*`(`.env.example` 제외): 운영 비밀값.
 - `.manual-build/`: 설명서 제작용 임시 파일.
+- `*.local.md`(`ops.local.md` 등): 운영 식별자. 4장 참조.
 
 모두 `.gitignore`에 있다. 새 파일을 추가하기 전에 실제 고객 정보나 비밀값이 없는지 확인한다.
