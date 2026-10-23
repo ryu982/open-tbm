@@ -9,6 +9,7 @@
 ## [Unreleased]
 
 ### Changed
+- [T-261023-01] 서명 메일 즉시 발송: API가 발송 대기열에 넣은 직후 메일 Job을 실행(`TBM_SIGNATURE_DISPATCH_JOB`, 인스턴스당 30초에 1회까지)하고, 워커는 분당 한도를 지키며 대기열이 빌 때까지 보내고(최대 30분, 2분간 못 보내면 종료) 시작 후 45초까지 새 메일을 확인. Scheduler는 재시도·시작 실패 대비 30분 주기로 바꿀 예정(운영 미적용) — 커밋 (작성 중) · 작성: Claude Code · 2026-10-23
 - [T-261011-06] 랜딩 이미지 저장소와 배포 권한 분리 — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
 
 ### Security
@@ -17,6 +18,7 @@
 ### 인수인계
 - ✅ 2026-10-11 완료 — `app.tbm.kr` 개통: 후이즈 DNS A 레코드 추가(사용자) → 인증서 ACTIVE → API·메일 워커 `APP_ORIGIN` 전환. 절차: `docs/DOMAIN_MOVE_APP_TBM_KR.md` 1단계.
 - ✅ 2026-10-11 21:34~21:37 완료 — `tbm.kr` 랜딩 공개 시: 로드밸런서 분리, `tbm.kr/sw.js` → 해제 스크립트, API 허용 목록에서 `https://tbm.kr` 제거(보안). 같은 문서 2단계.
+- ⏳ [T-261023-01] 서명 메일 즉시 발송 운영 적용(gcloud 재인증 필요). 순서: ① 메일 Job 이미지 갱신·task 제한 시간 35분 이상(구 워커는 30건만 보내고 끝나므로 API보다 먼저) ② API 서비스 계정에 메일 Job 한정 `roles/run.invoker`, API에 `TBM_SIGNATURE_DISPATCH_JOB` ③ 실제 발송으로 즉시 실행 확인 후 Scheduler를 `*/30 * * * *`(Asia/Seoul)로 변경 ④ 배포 기록.
 - ⏳ 2단계 출시 플래그 `COLLAPSE_LOCAL_REVISIONS`, `FOLLOW_UP_RECORDS`(`lib/vault/repository.ts`) 켜기. 조건: 1.0.0이 사용 중인 가장 오래된 버전이자 롤백 대상이 된 뒤. 켤 때 기존 `localOnly` 표식을 첫 실행에 한 번 지우거나 새 표식 키로 바꿔야 한다(코드 주석 참조).
 - ⏳ 1.0.0 운영 실사용 확인: 로그인 후 편집·동기화, 서명 메일 발송, 대면 서명 제출, 직원 일괄 등록. 배포 때 운영 자료로는 시험하지 않았다.
 

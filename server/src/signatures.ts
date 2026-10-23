@@ -14,6 +14,7 @@ import {
   normalizeEmail,
 } from './crypto.js';
 import { ApiError, notFound, conflict } from './errors.js';
+import type { DispatchTrigger } from './dispatch-trigger.js';
 import {
   batchSchema,
   employeeSchema,
@@ -37,7 +38,23 @@ export class SignatureService {
     readonly db: Database,
     readonly cipher: AccountCipher,
     readonly origin: string,
+    readonly trigger?: DispatchTrigger,
   ) {}
+
+  // Best effort: if the worker cannot be started now, the scheduled run still
+  // sends the committed mail.
+  private async startDelivery() {
+    try {
+      await this.trigger?.run();
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: 'signature_dispatch_trigger_failed',
+          message: (error as Error).message,
+        }),
+      );
+    }
+  }
 
   private seal(value: unknown, kind: string, id: string) {
     return this.cipher.seal(JSON.stringify(value), `signatures:${kind}:${id}`);
@@ -299,7 +316,8 @@ export class SignatureService {
     );
   }
   async createBatch(user: ActiveSession, input: z.infer<typeof batchSchema>) {
-    return this.scoped(user, async (tx) => {
+    let queued = false;
+    const result = await this.scoped(user, async (tx) => {
       const record = (
         await tx.query<Row>('SELECT * FROM records WHERE id=$1 FOR UPDATE', [
           input.recordId,
@@ -414,7 +432,7 @@ export class SignatureService {
         ).rows[0]!;
         // Without an email the request waits for a face-to-face signature.
         // A settled marker row keeps the same action ID from creating it again.
-        if (person.email)
+        if (person.email) {
           await this.enqueue(
             tx,
             request,
@@ -422,7 +440,8 @@ export class SignatureService {
             token,
             input.snapshot.date,
           );
-        else
+          queued = true;
+        } else
           await tx.query(
             `INSERT INTO tbm_delivery_attempts(id,request_id,owner_user_id,action_id,payload,state,error_code) VALUES($1,$2,$3,$4,NULL,'cancelled','ONSITE_ONLY')`,
             [newId(), request.id, request.owner_user_id, input.actionId],
@@ -434,6 +453,8 @@ export class SignatureService {
       });
       return { batchId: batch.id };
     });
+    if (queued) await this.startDelivery();
+    return result;
   }
 
   async index(user: ActiveSession, recordId?: string) {
@@ -535,7 +556,8 @@ export class SignatureService {
     action: 'cancel' | 'resend',
     actionId: string,
   ) {
-    return this.scoped(user, async (tx) => {
+    let queued = false;
+    await this.scoped(user, async (tx) => {
       const request = (
         await tx.query<Row>(
           'SELECT * FROM tbm_signature_requests WHERE id=$1',
@@ -639,9 +661,11 @@ export class SignatureService {
           token,
           this.open(batch.snapshot, 'snapshot', batch.id).date,
         );
+        queued = true;
       }
       await this.audit(tx, user.id, `signature_${action}`, { requestId: id });
     });
+    if (queued) await this.startDelivery();
   }
 
   /**

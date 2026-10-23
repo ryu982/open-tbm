@@ -13,6 +13,7 @@ import { FilesystemBlobStore } from "../src/blob-store.js";
 import type { AppConfig, BootstrapConfig } from "../src/config.js";
 import type { Database, QueryResult, Queryable } from "../src/db.js";
 import type { Mailer, RegistrationNotification } from "../src/mail.js";
+import type { DispatchTrigger } from "../src/dispatch-trigger.js";
 import { runMigrations } from "../src/migrations.js";
 import { ObjectService } from "../src/objects.js";
 import { RecordService } from "../src/records.js";
@@ -77,7 +78,7 @@ export interface TestSystem {
   close(): Promise<void>;
 }
 
-export async function createTestSystem(options: { quotaBytes?: bigint; signatures?: boolean } = {}): Promise<TestSystem> {
+export async function createTestSystem(options: { quotaBytes?: bigint; signatures?: boolean; dispatchTrigger?: DispatchTrigger } = {}): Promise<TestSystem> {
   const blobsRoot = await mkdtemp(join(tmpdir(), "tbm-cloudsql-api-test-"));
   const instance = new PGlite("memory://");
   const db = new PGliteDatabase(instance);
@@ -132,7 +133,7 @@ export async function createTestSystem(options: { quotaBytes?: bigint; signature
     vaults: new VaultService(runtimeDb, cipher),
     objects: new ObjectService(runtimeDb, new FilesystemBlobStore(blobsRoot), () => current),
     records: new RecordService(runtimeDb),
-    ...(options.signatures ? {signatures:new SignatureService(runtimeDb,cipher,config.appOrigin!)} : {})
+    ...(options.signatures ? {signatures:new SignatureService(runtimeDb,cipher,config.appOrigin!,options.dispatchTrigger)} : {})
   });
   return {
     app,

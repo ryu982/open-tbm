@@ -2,7 +2,7 @@ import { loadConfig } from './config.js';
 import { createPostgresDatabase, assertRuntimeDatabase } from './db.js';
 import { AccountCipher } from './account-cipher.js';
 import { SmtpMailer } from './mail.js';
-import { dispatchSignatureMail } from './signature-dispatch.js';
+import { drainSignatureMail } from './signature-dispatch.js';
 
 const config = loadConfig();
 if (
@@ -27,16 +27,13 @@ try {
     perMinute: config.signatureMailsPerMinute ?? 30,
     perDay: config.signatureMailsPerDay ?? 15000,
   };
-  let processed = 0;
-  while (
-    processed < limits.perMinute &&
-    (await dispatchSignatureMail(db, cipher, mailer, config.smtpFrom, limits))
-  ) {
-    processed++;
-    await new Promise((resolve) =>
-      setTimeout(resolve, Math.ceil(60000 / limits.perMinute)),
-    );
-  }
+  const processed = await drainSignatureMail(
+    db,
+    cipher,
+    mailer,
+    config.smtpFrom,
+    limits,
+  );
   process.stdout.write(`Processed ${processed} signature delivery attempts.\n`);
 } finally {
   await db.close();

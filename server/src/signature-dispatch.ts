@@ -160,3 +160,62 @@ export async function dispatchSignatureMail(
   }
   return true;
 }
+
+export interface DrainOptions {
+  budgetMs: number;
+  stallMs: number;
+  idleMs: number;
+  pollMs: number;
+  now: () => number;
+  sleep: (ms: number) => Promise<void>;
+}
+
+// One Job execution sends until the queue is empty (a 500-recipient batch takes
+// about 20 minutes at 30/min), waiting out the shared per-minute limit. If no
+// mail goes out for stallMs (daily limit, other runs taking the quota) it stops
+// and leaves the rest for a later run. Cloud Run bills a Job for at least a
+// minute, so it also keeps polling for mail queued while the API skipped a
+// trigger (MIN_TRIGGER_INTERVAL_MS). Keep the Job task timeout above budgetMs
+// plus one SMTP send.
+export async function drainSignatureMail(
+  db: Database,
+  cipher: AccountCipher,
+  mailer: SignatureMailer,
+  sender: string,
+  limits = { perMinute: 30, perDay: 15000 },
+  options: Partial<DrainOptions> = {},
+) {
+  const {
+    budgetMs = 30 * 60_000,
+    stallMs = 2 * 60_000,
+    idleMs = 45_000,
+    pollMs = 5_000,
+    now = Date.now,
+    sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  } = options;
+  const started = now();
+  let processed = 0,
+    progressed = started;
+  while (now() - started < budgetMs) {
+    if (await dispatchSignatureMail(db, cipher, mailer, sender, limits)) {
+      processed++;
+      progressed = now();
+      await sleep(Math.ceil(60000 / limits.perMinute));
+    } else if (await hasDueMail(db)) {
+      if (now() - progressed >= stallMs) break;
+      await sleep(pollMs);
+    } else if (now() - started < idleMs) await sleep(pollMs);
+    else break;
+  }
+  return processed;
+}
+
+async function hasDueMail(db: Database) {
+  return Boolean(
+    (
+      await db.query(
+        "SELECT 1 FROM tbm_delivery_attempts WHERE state='queued' AND available_at<=now() LIMIT 1",
+      )
+    ).rowCount,
+  );
+}

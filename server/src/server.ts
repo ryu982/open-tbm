@@ -10,6 +10,7 @@ import { RecordService } from "./records.js";
 import { VaultService } from "./vault.js";
 import { AccountCipher } from "./account-cipher.js";
 import { SignatureService } from './signatures.js';
+import { CloudRunJobTrigger } from './dispatch-trigger.js';
 
 const config = loadConfig();
 let database: Database | undefined;
@@ -27,7 +28,12 @@ if (isServiceConfigured(config) && config.database && config.blob && config.smtp
       objects: new ObjectService(database, createBlobStore(config.blob)),
       records: new RecordService(database),
       signatures: config.signaturesEnabled && config.appOrigin?.startsWith('https://')
-        ? new SignatureService(database, new AccountCipher(config), config.appOrigin)
+        ? new SignatureService(
+            database,
+            new AccountCipher(config),
+            config.appOrigin,
+            config.signatureDispatchJob ? new CloudRunJobTrigger(config.signatureDispatchJob) : undefined
+          )
         : undefined
     };
   } catch {
