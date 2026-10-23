@@ -13,6 +13,7 @@
 - [T-261011-06] 랜딩 이미지 저장소와 배포 권한 분리 — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
 
 ### Security
+- [T-261023-02] 빌드 업로드에서 `*.local.md`(`ops.local.md` 운영 식별자) 제외(`.gcloudignore`). 이전 빌드 원본에는 포함되어 있었다 — 커밋 (작성 중) · 작성: Claude Code · 2026-10-23
 - [T-261011-05] `tbm.kr`을 랜딩으로 넘김(랜딩 세션이 URL 맵 전환). 전환 직후 API `ADDITIONAL_APP_ORIGINS`에서 `https://tbm.kr` 제거(허용 출처 `legacy.example.test`만) — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
 
 ### 인수인계
