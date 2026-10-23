@@ -11,7 +11,7 @@
 ### 인수인계
 - ✅ 2026-10-11 완료 — `app.tbm.kr` 개통: 후이즈 DNS A 레코드 추가(사용자) → 인증서 ACTIVE → API·메일 워커 `APP_ORIGIN` 전환. 절차: `docs/DOMAIN_MOVE_APP_TBM_KR.md` 1단계.
 - ✅ 2026-10-11 21:34~21:37 완료 — `tbm.kr` 랜딩 공개 시: 로드밸런서 분리, `tbm.kr/sw.js` → 해제 스크립트, API 허용 목록에서 `https://tbm.kr` 제거(보안). 같은 문서 2단계.
-- ✅ 2026-10-23 완료 — [T-261023-01] 서명 메일 즉시 발송 운영 적용(1.2.0). ⏳ 남은 확인: 첫 실제 서명 요청 때 감사 로그에서 `RunJob` 호출 주체가 API 서비스 계정인지, 메일이 1분 안에 나갔는지 본다. 실패 로그는 `signature_dispatch_trigger_failed`.
+- ✅ 2026-10-23 완료 — [T-261023-01] 서명 메일 즉시 발송 운영 적용(1.2.0). API 서비스 계정 트리거 검증 완료(임시 Job으로 배포 코드 실행 → 실행 2초 뒤 시작·성공, 임시 Job 삭제). 실제 요청 때는 Execution의 `run.googleapis.com/creator`가 API 서비스 계정인지, API 로그에 `signature_dispatch_trigger_failed`가 없는지 보면 된다.
 - ⏳ 2단계 출시 플래그 `COLLAPSE_LOCAL_REVISIONS`, `FOLLOW_UP_RECORDS`(`lib/vault/repository.ts`) 켜기. 조건: 1.0.0이 사용 중인 가장 오래된 버전이자 롤백 대상이 된 뒤. 켤 때 기존 `localOnly` 표식을 첫 실행에 한 번 지우거나 새 표식 키로 바꿔야 한다(코드 주석 참조).
 - ⏳ 1.0.0 운영 실사용 확인: 로그인 후 편집·동기화, 서명 메일 발송, 대면 서명 제출, 직원 일괄 등록. 배포 때 운영 자료로는 시험하지 않았다.
 
