@@ -39,6 +39,7 @@ export interface AppConfig extends AccountEncryptionConfig {
   signaturesEnabled?: boolean;
   signatureMailsPerMinute?: number;
   signatureMailsPerDay?: number;
+  signatureDispatchJob?: string;
 }
 
 const positiveInteger = (fallback: number) =>
@@ -200,6 +201,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (requireTrustedProxy && !trustedProxySecret) {
     missing.push("TRUSTED_PROXY_SECRET (required when REQUIRE_TRUSTED_PROXY=true)");
   }
+  const signatureDispatchJob = env.TBM_SIGNATURE_DISPATCH_JOB?.trim();
+  if (signatureDispatchJob && !/^projects\/[^/\s]+\/locations\/[^/\s]+\/jobs\/[^/\s]+$/.test(signatureDispatchJob)) {
+    missing.push("TBM_SIGNATURE_DISPATCH_JOB (must be projects/<project>/locations/<region>/jobs/<job>)");
+  }
 
   return {
     ...loadAccountEncryption(env, missing),
@@ -207,6 +212,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     signaturesEnabled: env.TBM_SIGNATURES_ENABLED === "true",
     signatureMailsPerMinute: Math.min(100,optionalPositiveInteger(env,'TBM_SIGNATURE_MAILS_PER_MINUTE',30)),
     signatureMailsPerDay: optionalPositiveInteger(env,'TBM_SIGNATURE_MAILS_PER_DAY',15000),
+    ...(signatureDispatchJob ? { signatureDispatchJob } : {}),
     port,
     ...(appOrigin ? { appOrigin } : {}),
     additionalAppOrigins,

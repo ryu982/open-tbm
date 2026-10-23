@@ -13,7 +13,10 @@ import type { Database, Queryable } from '../src/db.js';
 import { assertRuntimeDatabase } from '../src/db.js';
 import { RecordService } from '../src/records.js';
 import { SignatureService } from '../src/signatures.js';
-import { dispatchSignatureMail } from '../src/signature-dispatch.js';
+import {
+  dispatchSignatureMail,
+  drainSignatureMail,
+} from '../src/signature-dispatch.js';
 import type { SignatureMail } from '../src/mail.js';
 import { AccountCipher } from '../src/account-cipher.js';
 import { encryptAccounts } from '../src/encrypt-accounts.js';
@@ -919,6 +922,192 @@ test('a no-email request is not revived by retrying its action and face-to-face 
     await json(await requestJson(system, 'POST', `/api/v1/signatures/${emailMember.id}/onsite`, undefined, owner.cookie));
     const state = await system.db.query<{ state: string }>('SELECT state FROM tbm_delivery_attempts WHERE id=$1', [f.delivery.id]);
     assert.equal(state.rows[0]!.state, 'cancelled');
+  } finally {
+    await system.close();
+  }
+});
+
+test('queued mail starts the worker after commit; a failed start leaves the mail for the scheduled run', async (t) => {
+  let runs = 0,
+    fail = false;
+  const system = await createTestSystem({
+    signatures: true,
+    dispatchTrigger: {
+      run: async () => {
+        runs++;
+        if (fail) throw new Error('job unavailable');
+      },
+    },
+  });
+  const logged = t.mock.method(console, 'error', () => {});
+  try {
+    const { adminCookie } = await bootstrapInitialAdmin(system);
+    const owner = await approveUser(system, adminCookie, 'owner@example.com');
+    const f = await fixture(system, owner.cookie);
+    assert.equal(runs, 1);
+    await json(
+      await requestJson(system, 'POST', '/api/v1/signatures', f.input, owner.cookie),
+      201,
+    );
+    assert.equal(runs, 1, 'a repeated action queues and starts nothing');
+    await system.db.query(
+      "UPDATE tbm_delivery_attempts SET requested_at=now()-interval '2 minutes'",
+    );
+    fail = true;
+    const path = `/api/v1/signatures/${f.delivery.request_id}/action`;
+    assert.equal(
+      (
+        await requestJson(
+          system,
+          'POST',
+          path,
+          { action: 'resend', actionId: randomUUID() },
+          owner.cookie,
+        )
+      ).status,
+      204,
+    );
+    assert.equal(runs, 2);
+    assert.equal(
+      (
+        await system.db.query(
+          "SELECT id FROM tbm_delivery_attempts WHERE state='queued' AND payload IS NOT NULL",
+        )
+      ).rowCount,
+      1,
+    );
+    assert.ok(
+      logged.mock.calls.some((call) =>
+        String(call.arguments[0]).includes('signature_dispatch_trigger_failed'),
+      ),
+    );
+    assert.equal(
+      (
+        await requestJson(
+          system,
+          'POST',
+          path,
+          { action: 'cancel', actionId: randomUUID() },
+          owner.cookie,
+        )
+      ).status,
+      204,
+    );
+    assert.equal(runs, 2, 'cancelling queues nothing');
+  } finally {
+    await system.close();
+  }
+});
+
+test('one worker run waits out the per-minute limit, drains the queue and picks up mail queued while it idles', async () => {
+  const system = await createTestSystem({ signatures: true });
+  try {
+    const { adminCookie } = await bootstrapInitialAdmin(system);
+    const owner = await approveUser(system, adminCookie, 'owner@example.com');
+    const f = await fixture(system, owner.cookie);
+    const worker = await workerDatabase(system);
+    const plain = system.auth.cipher.open(
+      f.delivery.payload,
+      `signatures:delivery:${f.delivery.id}`,
+    );
+    const queueCopy = async () => {
+      const id = randomUUID();
+      await system.db.query(
+        'INSERT INTO tbm_delivery_attempts(id,request_id,owner_user_id,action_id,payload) VALUES($1,$2,$3,$4,$5)',
+        [
+          id,
+          f.delivery.request_id,
+          f.delivery.owner_user_id,
+          randomUUID(),
+          system.auth.cipher.seal(plain, `signatures:delivery:${id}`),
+        ],
+      );
+    };
+    await queueCopy();
+    await queueCopy();
+    const sent: string[] = [];
+    const mailer = {
+      sendSignature: async (mail: SignatureMail) => {
+        sent.push(mail.email);
+        return { messageId: `<${sent.length}@test>` };
+      },
+    };
+    let clock = 0,
+      polls = 0;
+    const options = {
+      now: () => clock,
+      sleep: async (ms: number) => {
+        clock += ms;
+        // The database minute does not move with the fake clock; a poll
+        // stands in for the next rate-limit window.
+        if (ms === 5000) {
+          polls++;
+          await system.db.query(
+            "DELETE FROM auth_rate_limits WHERE scope='signature-send'",
+          );
+        }
+      },
+    };
+    const limits = { perMinute: 1, perDay: 15000 };
+    assert.equal(
+      await drainSignatureMail(
+        worker,
+        system.auth.cipher,
+        mailer,
+        'sender@example.com',
+        limits,
+        options,
+      ),
+      3,
+      'more than one minute of mail goes out in the same run',
+    );
+    assert.equal(polls, 2, 'each rate-limited claim waits for the next window');
+
+    clock = 0;
+    let queuedLate = false;
+    const late = await drainSignatureMail(
+      worker,
+      system.auth.cipher,
+      mailer,
+      'sender@example.com',
+      { perMinute: 30, perDay: 15000 },
+      {
+        now: () => clock,
+        sleep: async (ms: number) => {
+          clock += ms;
+          if (!queuedLate && clock >= 30_000) {
+            queuedLate = true;
+            await queueCopy();
+          }
+        },
+      },
+    );
+    assert.equal(late, 1, 'mail queued during the idle window is sent');
+    assert.ok(clock >= 45_000);
+
+    await queueCopy();
+    clock = 0;
+    assert.equal(
+      await drainSignatureMail(
+        worker,
+        system.auth.cipher,
+        mailer,
+        'sender@example.com',
+        { perMinute: 30, perDay: 0 },
+        { now: () => clock, sleep: async (ms: number) => void (clock += ms) },
+      ),
+      0,
+    );
+    assert.equal(clock, 2 * 60_000, 'a queue blocked by the daily limit stops the run');
+    assert.equal(sent.length, 4);
+    assert.equal(
+      (
+        await system.db.query(
+          "SELECT id FROM tbm_delivery_attempts WHERE state='queued' AND payload IS NOT NULL",
+        )
+      ).rowCount,
+      1,
+    );
   } finally {
     await system.close();
   }

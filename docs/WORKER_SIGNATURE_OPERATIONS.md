@@ -32,8 +32,8 @@
 2. 같은 마이그레이션 계정으로 `server/ops/runtime-role.sql`, 이어서 `server/ops/mail-worker-role.sql`을 적용한다. 전자는 API 최소 권한, 후자는 발송 작업의 제한된 권한을 설정한다. 각 파일은 오류 시 중단되는 단일 트랜잭션으로 적용한다(예: 이미 안전하게 연결 설정을 주입한 `psql`에서 `--single-transaction --set ON_ERROR_STOP=1 -f 파일경로`).
 3. 별도 발송 작업용 DB 로그인에만 `tbm_mail_worker` 역할을 부여한다. API 로그인에는 이 역할을 부여하지 않는다. 발송 역할은 로그인 세션 조회/생성, 계정 상태·역할 변경, TBM 수정, 서명 생성·수정을 할 수 없다. API와 작업 프로세스는 시작할 때 잘못된 역할 구성을 거부한다.
 4. 서버 이미지를 배포한다. API의 `TBM_SIGNATURES_ENABLED`는 준비 중 `false`를 유지한다. 기존 SMTP·계정 암호화 키 설정을 그대로 사용하며 발송 작업은 별도 DB 자격증명을 사용한다.
-5. 같은 서버 이미지로 Cloud Run Job을 만들고 명령을 `node dist/dispatch-signatures.js`로 지정한다. 작업 실행 계정에는 필요한 Secret Manager·Cloud SQL 접근만 부여한다. 실행당 task 1, parallelism 1, 제한 시간은 예를 들어 5분으로 둔다. DB 비밀번호·SMTP 비밀번호·암호화 키는 기존 Secret Manager 경로로 주입한다. 작업의 `APP_ORIGIN`은 근로자가 접속할 HTTPS 웹 주소와 같아야 한다.
-6. Cloud Scheduler에서 해당 Job을 1분 간격으로 호출한다. 호출용 서비스 계정에는 해당 Job의 `roles/run.invoker` 권한을 부여하고 Google API 호출에 OAuth 인증을 사용한다. 설정 방법은 [Google Cloud 공식 안내](https://docs.cloud.google.com/run/docs/execute/jobs-on-schedule)를 따른다. 운영 프로젝트/리전/서비스 계정/이미지와 실제 SMTP 한도가 확정되기 전 자동으로 클라우드 자원을 만들지 않는다.
+5. 같은 서버 이미지로 Cloud Run Job을 만들고 명령을 `node dist/dispatch-signatures.js`로 지정한다. 작업 실행 계정에는 필요한 Secret Manager·Cloud SQL 접근만 부여한다. 실행당 task 1, parallelism 1, 제한 시간은 35분 이상으로 둔다. 한 번 실행에서 대기열이 빌 때까지 최대 30분 보내기 때문이다. DB 비밀번호·SMTP 비밀번호·암호화 키는 기존 Secret Manager 경로로 주입한다. 작업의 `APP_ORIGIN`은 근로자가 접속할 HTTPS 웹 주소와 같아야 한다.
+6. API에 `TBM_SIGNATURE_DISPATCH_JOB=projects/<프로젝트>/locations/<리전>/jobs/<Job>`을 넣고, API 서비스 계정에 해당 Job 한정 `roles/run.invoker`를 부여한다. API는 발송 대기열에 넣은 직후 이 Job을 실행한다. 값이 없으면 Scheduler만으로 발송한다. Cloud Scheduler는 재시도·시작 실패 대비로 해당 Job을 30분 간격으로 호출한다. 호출용 서비스 계정에는 해당 Job의 `roles/run.invoker` 권한을 부여하고 Google API 호출에 OAuth 인증을 사용한다. 설정 방법은 [Google Cloud 공식 안내](https://docs.cloud.google.com/run/docs/execute/jobs-on-schedule)를 따른다. 운영 프로젝트/리전/서비스 계정/이미지와 실제 SMTP 한도가 확정되기 전 자동으로 클라우드 자원을 만들지 않는다.
 7. 테스트 환경 API와 Job의 기능 플래그를 켜고 `운영 메일함` 1명에게 기존 발신 이메일로 발송한다. 실제 수신, 링크 열람·직접 서명, 서버 이력, 일지 PDF, 재발송/만료를 확인한 뒤 운영 API·Job·웹에 적용한다.
 
 ### Cloud Run 운영 적용용 실행기
@@ -59,10 +59,12 @@
 
 ## 대기열과 한도
 
-API 요청과 같은 DB 트랜잭션에 대기 작업을 저장한다. 웹 요청 종료 후 메모리 작업에 의존하지 않는다. 반복 실행되는 독립 작업이 행 잠금으로 발송권을 확보한 뒤 SMTP를 호출한다. 처리 중 중단된 작업은 5분 후 `결과 불명확`으로 전환하며 자동 중복 전송하지 않는다.
+API 요청과 같은 DB 트랜잭션에 대기 작업을 저장한다. 웹 요청 종료 후 메모리 작업에 의존하지 않는다. 커밋 직후 API가 독립 발송 작업(Cloud Run Job)을 실행하고, 작업이 행 잠금으로 발송권을 확보한 뒤 SMTP를 호출한다. 작업을 시작하지 못해도 대기 작업은 남고 30분 주기 실행이 보낸다. 처리 중 중단된 작업은 5분 후 `결과 불명확`으로 전환하며 자동 중복 전송하지 않는다.
 
 | 항목 | 초기 값 / 처리 |
 | --- | --- |
+| 발송 작업 시작 | API가 대기열에 넣은 직후 실행. API 인스턴스당 30초에 1회까지이며, 건너뛴 사이에 쌓인 메일은 실행 중인 작업이 받는다. 보조로 30분마다 Scheduler 실행 |
+| 한 번의 작업 실행 | 대기열이 빌 때까지 분당 한도를 지키며 발송(최대 30분). 2분 동안 한 건도 보내지 못하면 종료. 대기열이 비어도 시작 후 45초까지 새 메일을 확인 |
 | 서비스 전체 분당 TBM 발송 | `TBM_SIGNATURE_MAILS_PER_MINUTE=30` (설정 상한 100). 발신자별 DB 버킷을 공유한다. |
 | 서비스 전체 최근 24시간 시도 | `TBM_SIGNATURE_MAILS_PER_DAY=15000`. 한도 도달 시 대기 작업을 보존한다. |
 | 사업장 최근 24시간 요청 | 2,000건. 서버가 초과 요청을 거부한다. 재시도 이력도 집계한다. |
@@ -70,7 +72,7 @@ API 요청과 같은 DB 트랜잭션에 대기 작업을 저장한다. 웹 요�
 | 직원 등록 | 사업장별 최대 2,000명 |
 | 재발송 | 요청별 최대 20개 발송 시도, 수동 재발송 사이 최소 60초 |
 | 링크 | 생성·수동 재발급 시점부터 7일 |
-| 일시적인 SMTP 4xx 거절 | 60초 후, 다시 300초 후까지 최대 2회 자동 재시도. 실패한 각 시도를 보존한다. |
+| 일시적인 SMTP 4xx 거절 | 60초 후, 다시 300초 후부터 최대 2회 자동 재시도. 해당 시점 이후 다음 작업 실행(늦으면 30분 주기)에서 보낸다. 실패한 각 시도를 보존한다. |
 | SMTP 5xx 거절 | 실패로 기록. 자동 재시도하지 않는다. |
 | 시간 초과·연결 단절 | 결과 불명확으로 기록. 실제 전송 여부를 확인한 뒤 수동 재발송한다. |
 | 사본 크기 | 본문·사진 합계 12MiB, 사진당 data URL 3,000,000자, 최대 30장 |
