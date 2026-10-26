@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- LAST-RECORDED-COMMIT: 99565d3 -->
+<!-- LAST-RECORDED-COMMIT: 57b9b35 -->
 
 이 프로젝트의 모든 주요 변경을 기록한다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/), 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따른다. 기록 절차와 버전 규칙은 [AGENTS.md](AGENTS.md), 배포 식별자와 롤백 대상은 별도 비공개 운영 기록에서 관리한다.
 
@@ -16,7 +16,7 @@
 - ⏳ 1.0.0 운영 실사용 확인: 로그인 후 편집·동기화, 서명 메일 발송, 대면 서명 제출, 직원 일괄 등록. 배포 때 운영 자료로는 시험하지 않았다.
 
 ### Changed
-- [T-261026-01] zod 3 → 4: 웹 의존성 트리의 zod 3.25.76을 끌어오던 shadcn CLI를 4.18.0 → 4.22.1(zod ^4.2.0 요구)로 올려 루트 트리를 zod 4.6.7로 통일(shadcn 4.22.x는 게시 2주 미만이나 zod 4를 쓰는 첫 버전대이며 CLI 전용). 앱 코드는 서버(zod 4.5.4)만 zod를 쓰며 변경 없음 — 커밋 (작성 중) · 작성: Claude Code · 2026-10-26
+- [T-261026-01] zod 3 → 4: 웹 의존성 트리의 zod 3.25.76을 끌어오던 shadcn CLI를 4.18.0 → 4.22.1(zod ^4.2.0 요구)로 올려 루트 트리를 zod 4.6.7로 통일(shadcn 4.22.x는 게시 2주 미만이나 zod 4를 쓰는 첫 버전대이며 CLI 전용). 앱 코드는 서버(zod 4.5.4)만 zod를 쓰며 변경 없음 — 커밋 `57b9b35` · 작성: Claude Code · 2026-10-26
 
 ## [1.2.0] - 2026-10-23
 
