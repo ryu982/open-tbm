@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- LAST-RECORDED-COMMIT: 57b9b35 -->
+<!-- LAST-RECORDED-COMMIT: 5d4847c -->
 
 이 프로젝트의 모든 주요 변경을 기록한다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/), 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따른다. 기록 절차와 버전 규칙은 [AGENTS.md](AGENTS.md), 배포 식별자와 롤백 대상은 별도 비공개 운영 기록에서 관리한다.
 
@@ -19,7 +19,7 @@
 - [T-261026-01] zod 3 → 4: 웹 의존성 트리의 zod 3.25.76을 끌어오던 shadcn CLI를 4.18.0 → 4.22.1(zod ^4.2.0 요구)로 올려 루트 트리를 zod 4.6.7로 통일(shadcn 4.22.x는 게시 2주 미만이나 zod 4를 쓰는 첫 버전대이며 CLI 전용). 앱 코드는 서버(zod 4.5.4)만 zod를 쓰며 변경 없음 — 커밋 `57b9b35` · 작성: Claude Code · 2026-10-26
 
 ### Removed
-- [T-261026-02] zod 3 부속물 제거: 런타임에 쓰이지 않는 shadcn CLI 의존성을 빼서 루트의 zod·`zod-to-json-schema`(zod 3 시절 변환기)·`@modelcontextprotocol/sdk`(`zod/v3` 호환 import)를 제거. 컴포넌트 추가는 `npx shadcn@4.22.1 add`. `.gitignore` 대상인데 추적되던 오래된 빌드 캐시 `tsconfig.tsbuildinfo`(zod v3 타입 경로 포함)를 git에서 삭제 — 커밋 (작성 중) · 작성: Claude Code · 2026-10-26
+- [T-261026-02] zod 3 부속물 제거: 런타임에 쓰이지 않는 shadcn CLI 의존성을 빼서 루트의 zod·`zod-to-json-schema`(zod 3 시절 변환기)·`@modelcontextprotocol/sdk`(`zod/v3` 호환 import)를 제거. 컴포넌트 추가는 `npx shadcn@4.22.1 add`. `.gitignore` 대상인데 추적되던 오래된 빌드 캐시 `tsconfig.tsbuildinfo`(zod v3 타입 경로 포함)를 git에서 삭제 — 커밋 `5d4847c` · 작성: Claude Code · 2026-10-26
 
 ## [1.2.0] - 2026-10-23
 
