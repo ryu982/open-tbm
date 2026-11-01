@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- LAST-RECORDED-COMMIT: 5d4847c -->
+<!-- LAST-RECORDED-COMMIT: 8ae0e80 -->
 
 이 프로젝트의 모든 주요 변경을 기록한다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/), 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따른다. 기록 절차와 버전 규칙은 [AGENTS.md](AGENTS.md), 배포 식별자와 롤백 대상은 별도 비공개 운영 기록에서 관리한다.
 
@@ -9,7 +9,7 @@
 ## [Unreleased]
 
 ### Security
-- [T-261102-01] 모든 `/api/*`에 기본 인증·관리자 사전 검사, 공유 DB 계정/세션/IP 수집 제한, 반복 탐색 감사·재로그인·일시 차단 추가. 설정 오류 노출·Node 프록시의 Cloudflare IP 위조 신뢰 제거, 공개 빌드 비밀/백업 검사와 Cloud Armor preview 정책·운영 절차 추가 — 커밋 예정 · 작성: Codex · 2026-11-02
+- [T-261102-01] 모든 `/api/*`에 기본 인증·관리자 사전 검사, 공유 DB 계정/세션/IP 수집 제한, 반복 탐색 감사·재로그인·일시 차단 추가. 설정 오류 노출·Node 프록시의 Cloudflare IP 위조 신뢰 제거, 공개 빌드 비밀/백업 검사와 Cloud Armor preview 정책·운영 절차 추가 — 커밋 `8ae0e80` · 작성: Codex · 2026-11-02
   - 검증: 웹 타입/린트, 일반 파일 8/8·편집기 파일 5/5, 서버 타입/빌드·파일 12/12 통과(최종 실패·건너뜀 0). 추가 보안 상세 5/5, 운영 빌드·공개 파일 67개·민감 경로 7개 404 확인. 최초 실패와 재실행 내역은 보강 기록 6절 참조.
 
 ### 인수인계
