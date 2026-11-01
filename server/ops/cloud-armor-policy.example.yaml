@@ -1,0 +1,70 @@
+# New, dedicated TBM policy only. All rules start in preview.
+# Validate in the target Google Cloud project before attachment/enforcement.
+description: TBM application ingress protection
+type: CLOUD_ARMOR
+rules:
+  - priority: 100
+    action: deny(403)
+    preview: true
+    description: Private tooling and accidental backup paths
+    match:
+      expr:
+        expression: >-
+          request.path.lower().matches('^/([.]env|[.]git|debug|swagger|api-docs|openapi)') ||
+          request.path.lower().matches('[.](bak|sql|dump|map)$')
+  - priority: 200
+    action: deny(403)
+    preview: true
+    description: Common injection signatures; check signature uploads for false positives
+    match:
+      expr:
+        expression: >-
+          evaluatePreconfiguredWaf('sqli-v33-stable', {'sensitivity': 1}) ||
+          evaluatePreconfiguredWaf('xss-v33-stable', {'sensitivity': 1})
+  - priority: 1000
+    action: rate_based_ban
+    preview: true
+    description: Login requests per source IP
+    match:
+      expr:
+        expression: request.path.startsWith('/api/v1/auth/otp/')
+    rateLimitOptions:
+      conformAction: allow
+      exceedAction: deny(429)
+      enforceOnKey: IP
+      rateLimitThreshold: { count: 60, intervalSec: 60 }
+      banThreshold: { count: 300, intervalSec: 300 }
+      banDurationSec: 900
+  - priority: 1100
+    action: rate_based_ban
+    preview: true
+    description: Listing and downloads; allow headroom for shared office IPs
+    match:
+      expr:
+        expression: request.method == 'GET' && request.path.startsWith('/api/v1/')
+    rateLimitOptions:
+      conformAction: allow
+      exceedAction: deny(429)
+      enforceOnKey: IP
+      rateLimitThreshold: { count: 300, intervalSec: 60 }
+      banThreshold: { count: 1500, intervalSec: 300 }
+      banDurationSec: 900
+  - priority: 1200
+    action: rate_based_ban
+    preview: true
+    description: Repeated scanning across all remaining paths
+    match:
+      versionedExpr: SRC_IPS_V1
+      config: { srcIpRanges: ['*'] }
+    rateLimitOptions:
+      conformAction: allow
+      exceedAction: deny(429)
+      enforceOnKey: IP
+      rateLimitThreshold: { count: 900, intervalSec: 60 }
+      banThreshold: { count: 4500, intervalSec: 300 }
+      banDurationSec: 900
+  - priority: 2147483647
+    action: allow
+    match:
+      versionedExpr: SRC_IPS_V1
+      config: { srcIpRanges: ['*'] }

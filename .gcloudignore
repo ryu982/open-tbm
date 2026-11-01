@@ -18,6 +18,9 @@ coverage
 *.pem
 account.xlsx
 *.local.md
+*.bak
+*.dump
+*.sql.gz
 .manual-build
 .next
 deliverables

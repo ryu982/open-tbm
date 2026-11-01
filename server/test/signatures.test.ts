@@ -674,7 +674,7 @@ test('expiry, suspension and foreign origins fail closed; the worker retains rat
     assert.equal(
       (await requestJson(system, 'GET', '/api/v1/participation/confirm'))
         .status,
-      404,
+      401,
     );
     await system.db.query(
       "UPDATE tbm_signature_requests SET expires_at=now()-interval '1 second'",

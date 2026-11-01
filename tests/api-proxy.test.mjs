@@ -45,6 +45,7 @@ test('Cloud Run proxy fails closed and preserves private response boundaries', a
     assert.equal(init.headers.get('x-tbm-proxy-secret'), 'test-proxy-key');
     assert.equal(init.headers.get('authorization'), null);
     assert.equal(init.headers.get('x-forwarded-for'), null);
+    assert.equal(init.headers.get('x-tbm-client-ip'), null, 'Node must not trust spoofed Cloudflare headers');
     assert.equal(init.headers.get('cookie'), '__Host-tbm_session=opaque-test');
     assert.equal(init.headers.get('origin'), 'https://app.example');
     assert.equal(init.headers.get('x-tbm-user-id'), 'alice-id');
@@ -68,6 +69,8 @@ test('Cloud Run proxy fails closed and preserves private response boundaries', a
         authorization: 'attacker',
         'x-tbm-proxy-secret': 'attacker',
         'x-forwarded-for': 'attacker',
+        'cf-connecting-ip': '198.51.100.99',
+        'x-tbm-client-ip': '198.51.100.99',
         cookie: '__Host-tbm_session=opaque-test',
         'x-tbm-user-id': 'alice-id',
         'x-tbm-vault-id': 'alice-vault',

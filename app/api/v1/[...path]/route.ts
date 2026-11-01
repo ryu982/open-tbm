@@ -52,9 +52,12 @@ async function proxy(request: Request): Promise<Response> {
   }
   if (process.env.TBM_PROXY_SECRET) {
     headers.set('x-tbm-proxy-secret', process.env.TBM_PROXY_SECRET);
-    // Cloudflare overwrites this header at its ingress. Never forward the
-    // caller's X-TBM-Client-IP or arbitrary X-Forwarded-For chain.
-    const clientIp = request.headers.get('cf-connecting-ip');
+    // Only a real Worker request has platform-supplied cf metadata. In the
+    // Node/Cloud Run build this header is caller-controlled, even behind a LB.
+    const cf = (request as Request & { cf?: unknown }).cf;
+    const clientIp = cf && typeof cf === 'object'
+      ? request.headers.get('cf-connecting-ip')
+      : null;
     if (clientIp && /^[0-9a-f:.]{3,45}$/i.test(clientIp))
       headers.set('x-tbm-client-ip', clientIp);
   }

@@ -9,8 +9,8 @@ export class ApiError extends Error {
   }
 }
 
-export const unavailable = (missing: readonly string[]) =>
-  new ApiError(503, "SERVICE_UNAVAILABLE", `Service configuration is incomplete: ${missing.join(", ")}`);
+export const unavailable = () =>
+  new ApiError(503, "SERVICE_UNAVAILABLE", "The service is temporarily unavailable.");
 
 export const unauthorized = (message = "Authentication is required.") => new ApiError(401, "UNAUTHORIZED", message);
 export const forbidden = (message = "You are not allowed to perform this action.") => new ApiError(403, "FORBIDDEN", message);
