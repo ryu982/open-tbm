@@ -36,7 +36,7 @@ test("operator creates a workplace with an encrypted shared account that can log
     const user = (await login.json()).user;
     assert.equal(user.workplaceId, site.id);
     assert.equal(user.vaultId, row.vault_id);
-    assert.equal((await create({ name: "금지", email: "other@example.com" }, cookieOf(login))).status, 401);
+    assert.equal((await create({ name: "금지", email: "other@example.com" }, cookieOf(login))).status, 403);
     assert.equal((await requestJson(system, "GET", "/api/v1/admin/workplaces", undefined, cookieOf(login))).status, 403);
     for (const email of [" SITE+TBM@example.com ", "admin@example.test"]) {
       const duplicate = await create({ name: "중복 사업장", email });

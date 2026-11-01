@@ -4,3 +4,7 @@ dist
 .git
 test
 *.log
+*.local.md
+*.bak
+*.dump
+*.pem

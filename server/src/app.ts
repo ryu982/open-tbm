@@ -14,6 +14,7 @@ import type { VaultService } from "./vault.js";
 import type { SignatureService } from './signatures.js';
 import { employeeSchema, employeeImportSchema, batchSchema, strokesSchema } from './signature-schema.js';
 import { newId } from './crypto.js';
+import { requestClass } from "./request-security.js";
 
 type Variables = { session: ActiveSession | null; trustedProxy: boolean };
 
@@ -27,6 +28,13 @@ export interface AppDependencies {
 }
 
 const MAX_JSON_BODY_BYTES = 64 * 1024;
+// New API routes require a session unless explicitly reviewed as public here.
+// Participation uses its own opaque, expiring invitation token, never a document ID.
+const PUBLIC_ROUTES = new Set([
+  "POST /api/v1/auth/otp/request", "POST /api/v1/auth/otp/verify", "POST /api/v1/auth/logout",
+  "GET /api/v1/registration-status",
+  "POST /api/v1/participation/read", "POST /api/v1/participation/viewed", "POST /api/v1/participation/confirm"
+]);
 
 const otpRequestSchema = z.object({
   email: z.string().max(254),
@@ -70,7 +78,8 @@ function callerIp(headers: Headers, trustedProxy: boolean): string {
   const candidate = headers.get("x-tbm-client-ip")?.trim();
   // The Worker must overwrite this header from CF-Connecting-IP. The backend trusts it only
   // after the shared secret succeeds, never from a direct browser/Electron request.
-  return candidate && isIP(candidate) !== 0 ? candidate : "unknown-proxy";
+  if (!candidate || isIP(candidate) === 0) return "unknown-proxy";
+  return isIP(candidate) === 6 ? new URL(`http://[${candidate}]`).hostname.slice(1, -1) : candidate;
 }
 
 function readPage(searchParams: URLSearchParams): { cursor: number; limit: number } {
@@ -160,6 +169,7 @@ export function createApp(deps: AppDependencies): Hono<{ Variables: Variables }>
     const headers = allowedCorsHeaders(deps.config, context.req.header("origin"));
     headers.set("Content-Type", "application/json; charset=UTF-8");
     headers.set("Cache-Control", "no-store");
+    headers.set("X-Content-Type-Options", "nosniff");
     if (error instanceof ApiError) {
       if (error.headers) for (const [name, value] of Object.entries(error.headers)) headers.set(name, value);
       return new Response(JSON.stringify({ code: error.code, message: error.message }), {
@@ -180,25 +190,54 @@ export function createApp(deps: AppDependencies): Hono<{ Variables: Variables }>
     });
   });
 
+  app.use("*", async (context, next) => {
+    context.header("Cache-Control", "private, no-store");
+    context.header("X-Content-Type-Options", "nosniff");
+    context.header("Referrer-Policy", "no-referrer");
+    context.set("session", null);
+    const trustedProxy = Boolean(deps.config.trustedProxySecret &&
+      exactSecret(context.req.header("x-tbm-proxy-secret"), deps.config.trustedProxySecret));
+    context.set("trustedProxy", trustedProxy);
+    await next();
+    if (deps.auth && context.req.path !== "/healthz") {
+      try {
+        await deps.auth.requestSecurity.observe({
+          session: context.get("session"),
+          ip: callerIp(context.req.raw.headers, trustedProxy),
+          method: context.req.method, path: context.req.path, status: context.res.status,
+          code: context.error instanceof ApiError ? context.error.code : undefined
+        });
+      } catch {
+        // Monitoring failure must not replace a completed write with a retryable error.
+        console.error(JSON.stringify({ event: "security_observation_failed" }));
+      }
+    }
+  });
+
   app.get("/healthz", (context) => {
     if (deps.config.missing.length) {
-      return context.json({ status: "unavailable", missing: deps.config.missing }, 503);
+      return context.json({ status: "unavailable" }, 503);
     }
     return context.json({ status: "ok" });
   });
 
-  app.use("/api/v1/*", async (context, next) => {
+  app.use("*", async (context, next) => {
+    if (deps.auth) await deps.auth.requestSecurity.ingress(
+      callerIp(context.req.raw.headers, context.get("trustedProxy")),
+      requestClass(context.req.method, context.req.path)
+    );
+    await next();
+  });
+
+  app.use("/api/*", async (context, next) => {
     context.header("Cache-Control", "no-store");
     if (deps.config.missing.length || !deps.auth || !deps.vaults || !deps.objects || !deps.records) {
-      throw unavailable(deps.config.missing.length ? deps.config.missing : ["service dependencies"]);
+      throw unavailable();
     }
-    const trustedProxy = Boolean(
-      deps.config.trustedProxySecret && exactSecret(context.req.header("x-tbm-proxy-secret"), deps.config.trustedProxySecret)
-    );
+    const trustedProxy = context.get("trustedProxy");
     if (deps.config.requireTrustedProxy && !trustedProxy) {
       throw new ApiError(403, "TRUSTED_PROXY_REQUIRED", "This API accepts requests only from its configured trusted proxy.");
     }
-    context.set("trustedProxy", trustedProxy);
     const origin = context.req.header("origin");
     if (origin) {
       if (!isAllowedOrigin(deps.config, origin)) throw new ApiError(403, "ORIGIN_NOT_ALLOWED", "The request origin is not allowed.");
@@ -214,6 +253,12 @@ export function createApp(deps: AppDependencies): Hono<{ Variables: Variables }>
     const token = getCookie(context, cookieName(deps.config, "session"));
     const session = await deps.auth.getActiveSession(token);
     context.set("session", session);
+    const route = `${context.req.method} ${context.req.path}`;
+    if (session) await deps.auth.requestSecurity.authenticated(
+      session, requestClass(context.req.method, context.req.path),
+      route === "POST /api/v1/auth/logout" || route === "POST /api/v1/auth/otp/request" || route === "POST /api/v1/auth/otp/verify"
+    );
+    if (!PUBLIC_ROUTES.has(route) && !session) throw unauthorized();
     const privateData = /^\/api\/v1\/(vault|objects|records|changes|employees|signatures)(\/|$)/.test(context.req.path);
     const management = /^\/api\/v1\/(admin|sessions)(\/|$)/.test(context.req.path);
     const expectedUser = context.req.header("x-tbm-user-id");
@@ -225,6 +270,7 @@ export function createApp(deps: AppDependencies): Hono<{ Variables: Variables }>
         throw new ApiError(403, "ACCOUNT_CONTEXT_MISMATCH", "로그인 계정이 변경되었습니다. 해당 계정으로 다시 로그인해 주세요. 기기 자료는 유지됩니다.");
       }
     }
+    if (/^\/api\/v1\/admin(\/|$)/.test(context.req.path)) deps.auth.requireRecentAdmin(session);
     await next();
   });
 
@@ -471,5 +517,6 @@ export function createApp(deps: AppDependencies): Hono<{ Variables: Variables }>
     return context.json(await deps.records!.revisions(active(context), context.req.param("id"), cursor, limit));
   });
 
+  app.notFound(context => context.json({ code: "NOT_FOUND", message: "The requested resource was not found." }, 404));
   return app;
 }

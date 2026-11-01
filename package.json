@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vinext dev",
     "build": "vinext build",
-    "build:node": "TBM_BUILD_TARGET=node vinext build --precompress",
+    "build:node": "TBM_BUILD_TARGET=node vinext build --precompress && node scripts/check-public-assets.mjs",
     "start": "wrangler dev --config dist/server/wrangler.json",
     "lint": "oxlint app lib public vite.config.ts",
     "lint:all": "oxlint",

@@ -4,6 +4,7 @@ import { hmacBase64url, isUuid, newId, newOpaqueToken, newOtp, normalizeEmail, o
 import type { Database, Queryable } from "./db.js";
 import { ApiError, conflict, forbidden, notFound, unauthorized } from "./errors.js";
 import type { Mailer, RegistrationNotification } from "./mail.js";
+import { RequestSecurity } from "./request-security.js";
 
 export const OTP_PURPOSES = ["registration", "login", "registration_status", "admin_reauth"] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
@@ -142,6 +143,7 @@ function databaseBytes(value: unknown): Buffer | null {
 
 export class AuthService {
   readonly cipher: AccountCipher;
+  readonly requestSecurity: RequestSecurity;
   constructor(
     private readonly db: Database,
     private readonly config: Pick<
@@ -160,7 +162,10 @@ export class AuthService {
     >,
     private readonly mailer: Mailer,
     private readonly now: () => Date = () => new Date()
-  ) { this.cipher = new AccountCipher(config); }
+  ) {
+    this.cipher = new AccountCipher(config);
+    this.requestSecurity = new RequestSecurity(db, () => this.secret(), now);
+  }
 
   private secret(): Buffer {
     if (!this.config.otpHmacSecret) throw new ApiError(503, "SERVICE_UNAVAILABLE", "Authentication is unavailable.");

@@ -12,6 +12,11 @@ work
 coverage
 *.log
 *.pem
+**/*.local.md
+**/*.bak
+**/*.sql.gz
+**/*.dump
+**/*.map
 account.xlsx
 .manual-build
 .next
