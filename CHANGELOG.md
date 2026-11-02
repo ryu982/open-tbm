@@ -23,6 +23,10 @@
 ### Changed
 - [T-261026-01] zod 3 → 4: 웹 의존성 트리의 zod 3.25.76을 끌어오던 shadcn CLI를 4.18.0 → 4.22.1(zod ^4.2.0 요구)로 올려 루트 트리를 zod 4.6.7로 통일(shadcn 4.22.x는 게시 2주 미만이나 zod 4를 쓰는 첫 버전대이며 CLI 전용). 앱 코드는 서버(zod 4.5.4)만 zod를 쓰며 변경 없음 — 커밋 `57b9b35` · 작성: Claude Code · 2026-10-26
 
+### Fixed
+- [T-261102-02] 새 환경에서 깨지던 테스트 3건 수정(제품 코드 변경 없음): ① 서버 `test/import-accounts.test.ts`가 빌드 결과물 `server/dist`를 쓰는데 `verify:server`가 빌드보다 테스트를 먼저 돌려 첫 실행에 실패 → `server/package.json`에 `pretest`(빌드) 추가. ② 웹 `tests/vault-repository.test.mjs` 멈춘 동기화 테스트: Node의 `AbortSignal.timeout`이 이벤트 루프를 유지하지 않아 시간 초과 전에 실행기가 끝나 이후 7개 취소 → 테스트 중에만 루프 유지 타이머 사용. ③ 위 수정으로 처음 실행된 `tests/editor/pdf.test.mjs` 사진 대기 테스트가 동적 import 시점에 따라 `decode` 호출 전에 단정해 실패 → `decode` 호출을 기다린 뒤 검증 — 커밋 `(기록 예정)` · 작성: Claude Code · 2026-11-02
+  - 검증(Node 22, `server/dist` 삭제 후): 웹 타입/린트 통과, 핵심 64/64·편집기 82/82(편집기 3회 반복 모두 통과), 서버 타입·빌드·테스트 49/49 통과. 실패·취소·건너뜀 0.
+
 ### Removed
 - [T-261026-02] zod 3 부속물 제거: 런타임에 쓰이지 않는 shadcn CLI 의존성을 빼서 루트의 zod·`zod-to-json-schema`(zod 3 시절 변환기)·`@modelcontextprotocol/sdk`(`zod/v3` 호환 import)를 제거. 컴포넌트 추가는 `npx shadcn@4.22.1 add`. `.gitignore` 대상인데 추적되던 오래된 빌드 캐시 `tsconfig.tsbuildinfo`(zod v3 타입 경로 포함)를 git에서 삭제 — 커밋 `5d4847c` · 작성: Claude Code · 2026-10-26
 
