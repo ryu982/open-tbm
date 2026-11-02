@@ -17,6 +17,7 @@
     "bootstrap:admin": "node dist/bootstrap-admin.js",
     "cleanup:staging": "node dist/cleanup-staging.js",
     "cleanup:auth": "node dist/cleanup-auth.js",
+    "pretest": "npm run build",
     "test": "node --import tsx --test test/*.test.ts",
     "dispatch:signatures": "node dist/dispatch-signatures.js"
   },

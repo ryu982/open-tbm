@@ -1316,6 +1316,9 @@ test('a stalled sync request times out as offline so later syncs can run', async
     requestTimeoutMs: 50,
   });
   const serverFetch = globalThis.fetch;
+  // Node의 AbortSignal.timeout 타이머는 이벤트 루프를 붙잡지 않는다. 멈춘 요청 외에 대기 작업이 없으면
+  // 시간 초과 전에 테스트 실행기가 끝나 이후 테스트가 취소되므로, 이 테스트 동안만 루프를 유지한다.
+  const keepAlive = setInterval(() => {}, 1000);
   let stall = true;
   globalThis.fetch = (input, init = {}) =>
     stall && String(input).startsWith('/api/v1/changes')
@@ -1330,6 +1333,7 @@ test('a stalled sync request times out as offline so later syncs can run', async
     await repo.sync();
     assert.equal(statuses.at(-1).state, 'synced');
   } finally {
+    clearInterval(keepAlive);
     globalThis.fetch = serverFetch;
   }
   repo.dispose();

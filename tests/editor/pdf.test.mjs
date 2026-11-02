@@ -146,12 +146,20 @@ test('waits for included photos before rendering and rejects missing photos', as
   const img = document.createElement('img');
   element.append(img);
   let resolveImage;
-  img.decode = () =>
-    new Promise((resolve) => {
+  let decodeStarted;
+  const decoding = new Promise((resolve) => {
+    decodeStarted = resolve;
+  });
+  img.decode = () => {
+    decodeStarted();
+    return new Promise((resolve) => {
       resolveImage = resolve;
     });
+  };
   Object.defineProperty(img, 'naturalWidth', { value: 4 });
   const pending = createReportFile(element, log);
+  // 라이브러리 동적 import 완료 시점은 환경마다 달라 한 틱 대기로는 decode 호출을 보장할 수 없다.
+  await decoding;
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(render.mock.calls.length, 0);
   resolveImage();
