@@ -94,6 +94,7 @@ type ModalKind =
   | 'recent'
   | null;
 type RecentField = 'site' | 'place' | 'work' | 'leader';
+const PAST_ATTENDEE_LIMIT = 20;
 type CategoryFilter = '전체' | ContentCategory;
 // 'typing' edits wait for a pause; discrete choices are written immediately.
 type UpdateMode = 'now' | 'typing';
@@ -614,6 +615,7 @@ export default function TBMApp({
     Record<string, Partial<HazardFollowUp>>
   >({});
   const [showAllActions, setShowAllActions] = useState(false);
+  const [showAllPastAttendees, setShowAllPastAttendees] = useState(false);
   const [recordQuery, setRecordQuery] = useState('');
   const [recordPeriod, setRecordPeriod] = useState<
     'all' | 'week' | 'month' | 'custom'
@@ -2048,6 +2050,26 @@ export default function TBMApp({
       ),
     [logs],
   );
+  // The attendee list is derived from the encrypted log vault itself, so it
+  // needs no separate store and never leaves names in plaintext browser storage.
+  const currentLogId = current?.id;
+  const pastAttendees = useMemo(
+    () => [
+      ...new Set(
+        [...logs]
+          .filter((log) => log.id !== currentLogId)
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+          .flatMap((log) => (log.attendees ?? []).map((name) => name.trim()))
+          .filter(Boolean),
+      ),
+    ],
+    [logs, currentLogId],
+  );
+  const addAttendee = (name: string) => {
+    const attendees = currentRef.current?.attendees ?? [];
+    if (attendees.includes(name)) return;
+    void update({ attendees: [...attendees, name] });
+  };
   const filteredLogs = useMemo(() => {
     const query = recordQuery.trim().toLowerCase();
     const today = new Date();
@@ -2773,6 +2795,20 @@ export default function TBMApp({
     const selectedEntries = (current.tbmContents ?? []).filter(
       (entry) => entry.selected,
     );
+    // Registered employees are chosen in the picker above, which also links
+    // their signature request; offering them here would add the name only.
+    const pickerNames = new Set(
+      signatureAccount
+        ? employees.filter((employee) => employee.active).map((e) => e.name)
+        : [],
+    );
+    const enteredAttendees = new Set(current.attendees ?? []);
+    const attendeeOptions = pastAttendees.filter(
+      (name) => !enteredAttendees.has(name) && !pickerNames.has(name),
+    );
+    const visibleAttendeeOptions = showAllPastAttendees
+      ? attendeeOptions
+      : attendeeOptions.slice(0, PAST_ATTENDEE_LIMIT);
     return (
       <div>
         <div className="form-section-title">
@@ -2862,6 +2898,35 @@ export default function TBMApp({
             placeholder="홍길동, 김안전"
           />
         </label>
+        {attendeeOptions.length > 0 && (
+          <fieldset id="tbm-past-attendees" className="mt-2">
+            <legend className="text-xs font-medium text-slate-600">
+              이전에 입력한 참석자 · 눌러서 추가
+            </legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {visibleAttendeeOptions.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => addAttendee(name)}
+                  className="min-h-11 rounded-full border border-slate-200 bg-white px-3 text-sm break-all hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                >
+                  {name}
+                </button>
+              ))}
+              {attendeeOptions.length > visibleAttendeeOptions.length && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllPastAttendees(true)}
+                  className="min-h-11 rounded-full px-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
+                >
+                  {attendeeOptions.length - visibleAttendeeOptions.length}명
+                  더 보기
+                </button>
+              )}
+            </div>
+          </fieldset>
+        )}
         <label className="mt-3 block text-sm font-medium text-slate-700">
           상세 설명
           <textarea
