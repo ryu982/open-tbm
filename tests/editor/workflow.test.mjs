@@ -1012,6 +1012,60 @@ test('the attendee field accepts a typed comma and trailing space', async () => 
   assert.equal(field.value, '홍길동, 김');
 });
 
+const pastAttendeeButtons = () => {
+  const group = document.getElementById('tbm-past-attendees');
+  return group ? [...group.querySelectorAll('button')] : [];
+};
+
+test('attendees from other records are offered newest first and added to the current record', async () => {
+  const storage = await open([
+    validLog({ attendees: ['김안전'] }),
+    validLog({ id: 'old', date: '2026-09-01', updatedAt: 2, attendees: ['박작업', ' 김안전 '] }),
+    validLog({ id: 'new', date: '2026-09-02', updatedAt: 4, attendees: ['이현장', ' 박작업 ', ''] }),
+  ]);
+  assert.deepEqual(
+    pastAttendeeButtons().map((node) => node.textContent),
+    ['이현장', '박작업'],
+  );
+  await click(findButton('박작업'));
+  assert.equal(document.getElementById('tbm-attendees').value, '김안전, 박작업');
+  assert.deepEqual(
+    storage.saveLogs.mock.calls.at(-1).arguments[0].find((log) => log.id === 'test-log').attendees,
+    ['김안전', '박작업'],
+  );
+  assert.deepEqual(
+    pastAttendeeButtons().map((node) => node.textContent),
+    ['이현장'],
+  );
+  await click(findButton('이현장'));
+  assert.equal(document.getElementById('tbm-past-attendees'), null);
+});
+
+test('past attendee list hides registered employees and keeps a long history in one scrollable list', async () => {
+  const names = Array.from({ length: 22 }, (_, index) => `직원${index + 1}`);
+  await open(
+    [
+      validLog({ attendees: [] }),
+      validLog({ id: 'past', date: '2026-09-01', updatedAt: 2, attendees: ['등록직원', ...names] }),
+    ],
+    undefined,
+    {
+      signatureAccount: { id: 'owner' },
+      employees: [
+        { id: 'e1', name: '등록직원', email: 'a@example.com', active: true, version: 1 },
+      ],
+    },
+  );
+  assert.deepEqual(
+    pastAttendeeButtons().map((node) => node.textContent),
+    names,
+  );
+  assert.match(
+    document.querySelector('#tbm-past-attendees legend').textContent,
+    /22명/,
+  );
+});
+
 test('copying a record starts today without past photos, confirmations or completion', async () => {
   const source = validLog({
     id: 'yesterday',
