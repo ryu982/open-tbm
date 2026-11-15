@@ -2048,6 +2048,26 @@ export default function TBMApp({
       ),
     [logs],
   );
+  // The attendee list is derived from the encrypted log vault itself, so it
+  // needs no separate store and never leaves names in plaintext browser storage.
+  const currentLogId = current?.id;
+  const pastAttendees = useMemo(
+    () => [
+      ...new Set(
+        [...logs]
+          .filter((log) => log.id !== currentLogId)
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+          .flatMap((log) => (log.attendees ?? []).map((name) => name.trim()))
+          .filter(Boolean),
+      ),
+    ],
+    [logs, currentLogId],
+  );
+  const addAttendee = (name: string) => {
+    const attendees = currentRef.current?.attendees ?? [];
+    if (attendees.includes(name)) return;
+    void update({ attendees: [...attendees, name] });
+  };
   const filteredLogs = useMemo(() => {
     const query = recordQuery.trim().toLowerCase();
     const today = new Date();
@@ -2773,6 +2793,17 @@ export default function TBMApp({
     const selectedEntries = (current.tbmContents ?? []).filter(
       (entry) => entry.selected,
     );
+    // Registered employees are chosen in the picker above, which also links
+    // their signature request; offering them here would add the name only.
+    const pickerNames = new Set(
+      signatureAccount
+        ? employees.filter((employee) => employee.active).map((e) => e.name)
+        : [],
+    );
+    const enteredAttendees = new Set(current.attendees ?? []);
+    const attendeeOptions = pastAttendees.filter(
+      (name) => !enteredAttendees.has(name) && !pickerNames.has(name),
+    );
     return (
       <div>
         <div className="form-section-title">
@@ -2862,6 +2893,27 @@ export default function TBMApp({
             placeholder="홍길동, 김안전"
           />
         </label>
+        {attendeeOptions.length > 0 && (
+          <fieldset id="tbm-past-attendees" className="mt-2">
+            <legend className="text-xs font-medium text-slate-600">
+              이전에 입력한 참석자 {attendeeOptions.length}명 · 눌러서 추가
+            </legend>
+            {/* About three rows stay visible; a cut-off fourth row signals
+                that a long history scrolls inside this box. */}
+            <div className="mt-1 flex max-h-44 flex-wrap gap-2 overflow-y-auto overscroll-contain p-0.5">
+              {attendeeOptions.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => addAttendee(name)}
+                  className="min-h-11 rounded-full border border-slate-200 bg-white px-3 text-sm break-all hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <label className="mt-3 block text-sm font-medium text-slate-700">
           상세 설명
           <textarea
