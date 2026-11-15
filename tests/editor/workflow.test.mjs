@@ -1012,6 +1012,59 @@ test('the attendee field accepts a typed comma and trailing space', async () => 
   assert.equal(field.value, '홍길동, 김');
 });
 
+const pastAttendeeButtons = () => {
+  const group = document.getElementById('tbm-past-attendees');
+  return group ? [...group.querySelectorAll('button')] : [];
+};
+
+test('attendees from other records are offered newest first and added to the current record', async () => {
+  const storage = await open([
+    validLog({ attendees: ['김안전'] }),
+    validLog({ id: 'old', date: '2026-09-01', updatedAt: 2, attendees: ['박작업', ' 김안전 '] }),
+    validLog({ id: 'new', date: '2026-09-02', updatedAt: 4, attendees: ['이현장', ' 박작업 ', ''] }),
+  ]);
+  assert.deepEqual(
+    pastAttendeeButtons().map((node) => node.textContent),
+    ['이현장', '박작업'],
+  );
+  await click(findButton('박작업'));
+  assert.equal(document.getElementById('tbm-attendees').value, '김안전, 박작업');
+  assert.deepEqual(
+    storage.saveLogs.mock.calls.at(-1).arguments[0].find((log) => log.id === 'test-log').attendees,
+    ['김안전', '박작업'],
+  );
+  assert.deepEqual(
+    pastAttendeeButtons().map((node) => node.textContent),
+    ['이현장'],
+  );
+  await click(findButton('이현장'));
+  assert.equal(document.getElementById('tbm-past-attendees'), null);
+});
+
+test('past attendee list hides registered employees and folds a long history', async () => {
+  const names = Array.from({ length: 22 }, (_, index) => `직원${index + 1}`);
+  await open(
+    [
+      validLog({ attendees: [] }),
+      validLog({ id: 'past', date: '2026-09-01', updatedAt: 2, attendees: ['등록직원', ...names] }),
+    ],
+    undefined,
+    {
+      signatureAccount: { id: 'owner' },
+      employees: [
+        { id: 'e1', name: '등록직원', email: 'a@example.com', active: true, version: 1 },
+      ],
+    },
+  );
+  let labels = pastAttendeeButtons().map((node) => node.textContent);
+  assert.equal(labels.includes('등록직원'), false);
+  assert.deepEqual(labels.slice(0, 20), names.slice(0, 20));
+  assert.equal(labels.at(-1), '2명 더 보기');
+  await click(findButton('2명 더 보기'));
+  labels = pastAttendeeButtons().map((node) => node.textContent);
+  assert.deepEqual(labels, names);
+});
+
 test('copying a record starts today without past photos, confirmations or completion', async () => {
   const source = validLog({
     id: 'yesterday',
