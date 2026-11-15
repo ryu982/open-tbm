@@ -1041,7 +1041,7 @@ test('attendees from other records are offered newest first and added to the cur
   assert.equal(document.getElementById('tbm-past-attendees'), null);
 });
 
-test('past attendee list hides registered employees and folds a long history', async () => {
+test('past attendee list hides registered employees and keeps a long history in one scrollable list', async () => {
   const names = Array.from({ length: 22 }, (_, index) => `직원${index + 1}`);
   await open(
     [
@@ -1056,13 +1056,14 @@ test('past attendee list hides registered employees and folds a long history', a
       ],
     },
   );
-  let labels = pastAttendeeButtons().map((node) => node.textContent);
-  assert.equal(labels.includes('등록직원'), false);
-  assert.deepEqual(labels.slice(0, 20), names.slice(0, 20));
-  assert.equal(labels.at(-1), '2명 더 보기');
-  await click(findButton('2명 더 보기'));
-  labels = pastAttendeeButtons().map((node) => node.textContent);
-  assert.deepEqual(labels, names);
+  assert.deepEqual(
+    pastAttendeeButtons().map((node) => node.textContent),
+    names,
+  );
+  assert.match(
+    document.querySelector('#tbm-past-attendees legend').textContent,
+    /22명/,
+  );
 });
 
 test('copying a record starts today without past photos, confirmations or completion', async () => {
