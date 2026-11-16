@@ -569,6 +569,119 @@ test('incomplete risk assessment opens and focuses the missing risk field', asyn
   assert.equal(storage.saveLogs.mock.calls.length, 0);
 });
 
+const highRisk = (patch = {}) => ({
+  id: 'hazard',
+  name: '추락',
+  control: '난간 설치',
+  level: '높음',
+  outcome: '',
+  status: '미조치',
+  ...patch,
+});
+const assessed = (hazards, patch = {}) =>
+  validLog({ riskAssessmentDecision: 'yes', riskAssessment: true, hazards, ...patch });
+
+test('an uncontrolled high risk needs an owner and a due date, and the record says work is not cleared', async () => {
+  const checks = {
+    id: 'checks',
+    category: '루틴점검',
+    title: '작업 전 점검',
+    summary: '',
+    fields: [
+      { id: 'ppe', label: '보호구 착용', type: 'boolean', order: 0, required: true },
+      { id: 'area', label: '작업구역 정리', type: 'boolean', order: 1, required: true },
+    ],
+    version: '1',
+    sourceOrg: '',
+    sourceTitle: '',
+    sourceUrl: '',
+  };
+  const storage = await open(
+    assessed([highRisk(), highRisk({ id: 'mid', name: '끼임', level: '중간' })], {
+      contentSnapshots: [checks],
+      selectedContentIds: [checks.id],
+      tbmContents: [
+        { id: 'entry', contentId: checks.id, selected: true, snapshot: checks, responses: { ppe: false, area: true } },
+      ],
+    }),
+  );
+  await click(stepButton('작성완료'));
+  const panel = () => document.querySelector('#tbm-editor-panel');
+  const warning = () => panel().querySelector('[aria-label="조치 필요 사항"]');
+  assert.match(warning().textContent, /작업 허용을 뜻하지 않습니다/, 'the draft preview already warns');
+  assert.match(warning().textContent, /조치되지 않은 높은 위험 1건: 추락\(미조치\)/);
+  assert.match(warning().textContent, /‘아니오’로 답한 확인 항목 1건: 보호구 착용/);
+  await click(findButton('작성완료', actions()));
+  assert.equal(stepButton('위험성평가').getAttribute('aria-current'), 'step');
+  assert.equal(document.activeElement.id, 'risk-hazard-assignee');
+  assert.match(panel().textContent, /조치 담당자를 입력해 주세요/);
+  assert.match(panel().textContent, /조치 기한을 입력해 주세요/);
+  assert.equal(document.getElementById('risk-mid-assignee').getAttribute('aria-invalid'), 'false', 'a medium risk needs no owner');
+  assert.equal(storage.saveLogs.mock.calls.length, 0);
+  await edit('risk-hazard-assignee', '김반장');
+  await edit('risk-hazard-dueDate', '2026-09-10');
+  assert.doesNotMatch(panel().textContent, /입력해 주세요/);
+  await click(stepButton('작성완료'));
+  await click(findButton('작성완료', actions()));
+  assert.equal(storage.saveLogs.mock.calls.at(-1).arguments[0][0].status, 'completed');
+  assert.match(notice(), /조치가 끝나지 않은 위험요인 2건은 대시보드 조치 현황에서 추적합니다/);
+  assert.match(warning().textContent, /추락\(미조치 · 담당 김반장 · 기한 2026-09-10\)/, 'the completed record keeps the warning');
+});
+
+test('a record without open high risks or declined checks shows no warning', async () => {
+  await open(assessed([highRisk({ status: '완료' }), highRisk({ id: 'low', level: '낮음' })]));
+  await click(stepButton('작성완료'));
+  assert.equal(document.querySelector('[aria-label="조치 필요 사항"]'), null);
+  await click(findButton('작성완료', actions()));
+  assert.equal(findButton('작성완료됨', actions()).disabled, true, 'a resolved high risk needs no owner');
+});
+
+test('editing a completed record keeps its open hazards on the dashboard', async () => {
+  const storage = await open(assessed([highRisk({ assignee: '김반장', dueDate: '2030-01-01' })], { status: 'completed', completedAt: 5, revision: 2 }));
+  storage.loadFollowUps = () => ({});
+  storage.saveFollowUp = mock.fn(async () => ({ ok: true }));
+  await click(stepButton('TBM일지'));
+  await edit('tbm-work', '완료 기록 수정');
+  await click(findButton('목록으로'));
+  assert.equal(storage.saveLogs.mock.calls.at(-1).arguments[0][0].status, 'draft');
+  const panel = document.querySelector('[aria-label="조치 현황"]');
+  assert.ok(panel, 'the reopened record is still tracked');
+  const [item] = panel.querySelectorAll('li');
+  assert.match(item.textContent, /추락.*위험수준 높음 · 미조치 · 일지 수정 중/);
+  assert.equal(item.querySelector('input'), null, 'the hazard is edited in the record while it is a draft');
+  await click([...item.querySelectorAll('button')].find((node) => node.textContent === '기록 열기'));
+  assert.ok(document.getElementById('tbm-editor-panel'));
+});
+
+test('a validation message clears when the input is fixed and does not follow to other screens', async () => {
+  await open([
+    assessed([highRisk({ control: '', assignee: '김반장', dueDate: '2030-01-01' })]),
+    validLog({ id: 'other', site: '다른 현장' }),
+  ]);
+  const banner = () => [...document.querySelectorAll('.notice-message')].map((node) => node.textContent).join('|');
+  await click(stepButton('작성완료'));
+  await click(findButton('작성완료', actions()));
+  assert.match(banner(), /통제대책을 입력해 주세요/);
+  await edit('risk-hazard-control', '난간 설치');
+  assert.doesNotMatch(document.body.textContent, /통제대책을 입력해 주세요/, 'fixing the field clears its error at once');
+  await click(stepButton('작성완료'));
+  assert.equal(notice(), undefined, 'the preview shows no stale validation message');
+
+  await click(stepButton('TBM일지'));
+  await edit('tbm-endTime', '08:30');
+  await click(stepButton('작성완료'));
+  await click(findButton('작성완료', actions()));
+  assert.match(banner(), /종료 시간을 확인해 주세요/);
+  await click(stepButton('위험성평가'));
+  assert.doesNotMatch(banner(), /종료 시간을 확인해 주세요/, 'the hint does not follow to another step');
+  await click(stepButton('TBM일지'));
+  assert.equal(document.getElementById('tbm-endTime').getAttribute('aria-invalid'), 'true', 'the unfixed field stays marked');
+  await click(findButton('목록으로'));
+  assert.doesNotMatch(document.body.textContent, /종료 시간을 확인해 주세요/, 'the list shows no editor validation');
+  await click([...document.querySelectorAll('.record-open')].find((node) => node.textContent.includes('다른 현장')));
+  assert.equal(document.getElementById('tbm-endTime').getAttribute('aria-invalid'), 'false', 'another record does not inherit the error');
+});
+
 test('completion shows saving/success, prevents duplicates, and preserves a completed version during navigation', async () => {
   let resolveSave;
   const storage = await open(
