@@ -60,6 +60,13 @@ import { movedAppOrigin } from '@/lib/domain-move';
 import type { TBMStoragePort } from '@/lib/vault/port';
 import type { Account } from '@/lib/vault/api';
 import { briefingSnapshot, type Employee } from '@/lib/signatures';
+import {
+  declinedChecks,
+  needsActionPlan,
+  openHazards,
+  openHighRisks,
+  wasCompleted,
+} from '@/lib/risk-control';
 import { EmployeePicker } from './employee-manager';
 import { BriefingDocument } from './briefing-document';
 import { SignaturePanel, SignatureReport, type SignatureDisplay } from './signature-panel';
@@ -650,6 +657,10 @@ export default function TBMApp({
   const libraryTriggerRef = useRef<HTMLButtonElement | null>(null);
   const reportRef = useRef<HTMLDivElement | null>(null);
   const validationFocusId = useRef<string | null>(null);
+  // Mirrors validationErrors for handlers that run after an await.
+  const validationErrorsRef = useRef<Record<string, string>>({});
+  // The banner text a failed validation showed, so only that text is cleared.
+  const validationNotice = useRef('');
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   // Controlled dialogs do not have a trigger element for Base UI to discover.
@@ -989,8 +1000,47 @@ export default function TBMApp({
       notifyDirty();
     }
   };
+  const showValidation = (errors: Record<string, string>) => {
+    validationErrorsRef.current = errors;
+    setValidationErrors(errors);
+  };
+  const dismissValidationNotice = () => {
+    const shown = validationNotice.current;
+    if (!shown) return;
+    validationNotice.current = '';
+    setMessage((text) => (text === shown ? '' : text));
+  };
+  const showValidationNotice = (text: string) => {
+    validationNotice.current = text;
+    setMessage(text);
+  };
+  // Drop the errors an edit has resolved. New problems wait for the next
+  // check so a half-typed form is not flagged.
+  const pruneValidation = (next: TBMLog) => {
+    const shown = validationErrorsRef.current;
+    const count = Object.keys(shown).length;
+    if (!count) return;
+    const still = {
+      ...tbmErrors(next),
+      ...(next.riskAssessmentDecision === 'yes' ? riskErrors(next) : {}),
+    };
+    const remaining = Object.fromEntries(
+      Object.entries(shown).filter(([key]) => key in still),
+    );
+    if (Object.keys(remaining).length === count) return;
+    showValidation(remaining);
+    if (!Object.values(remaining).includes(validationNotice.current))
+      dismissValidationNotice();
+  };
   const setActive = (next: TBMLog | null) => {
     setExportedReport(null);
+    // Field errors belong to the record on screen: keys such as endTime are
+    // not record-specific and would otherwise mark the next record opened.
+    if (next && next.id === currentRef.current?.id) pruneValidation(next);
+    else {
+      if (Object.keys(validationErrorsRef.current).length) showValidation({});
+      dismissValidationNotice();
+    }
     currentRef.current = next;
     setCurrent(next);
   };
@@ -1523,9 +1573,7 @@ export default function TBMApp({
     );
   };
 
-  const validateTBM = () => {
-    const active = currentRef.current;
-    if (!active) return false;
+  const tbmErrors = (active: TBMLog) => {
     const errors: Record<string, string> = {};
     for (const [key, label] of META_FIELDS)
       if (!String(active[key] ?? '').trim())
@@ -1555,6 +1603,12 @@ export default function TBMApp({
             `${definition.label}을(를) 입력해 주세요.`;
       }
     }
+    return errors;
+  };
+  const validateTBM = () => {
+    const active = currentRef.current;
+    if (!active) return false;
+    const errors = tbmErrors(active);
     const firstKey = Object.keys(errors)[0];
     if (firstKey) {
       validationFocusId.current =
@@ -1564,17 +1618,16 @@ export default function TBMApp({
             ? firstKey
             : `tbm-${firstKey}`;
     }
-    setValidationErrors(errors);
-    if (Object.keys(errors).length) {
-      setMessage(Object.values(errors)[0]);
+    showValidation(errors);
+    if (firstKey) {
+      showValidationNotice(errors[firstKey]);
       setStep('tbm');
       return false;
     }
+    dismissValidationNotice();
     return true;
   };
-  const validateRisk = () => {
-    const active = currentRef.current;
-    if (!active) return false;
+  const riskErrors = (active: TBMLog) => {
     const errors: Record<string, string> = {};
     // "실시" with no hazards would print an assessment with no content.
     if (!(active.hazards ?? []).length)
@@ -1585,21 +1638,39 @@ export default function TBMApp({
         errors[`risk-${hazard.id}-name`] = '위험요인을 입력해 주세요.';
       if (!hazard.control.trim())
         errors[`risk-${hazard.id}-control`] = '통제대책을 입력해 주세요.';
+      // An uncontrolled high risk may be recorded, but not left unowned.
+      if (needsActionPlan(hazard)) {
+        if (!String(hazard.assignee ?? '').trim())
+          errors[`risk-${hazard.id}-assignee`] =
+            '조치되지 않은 높은 위험은 조치 담당자를 입력해 주세요.';
+        if (!String(hazard.dueDate ?? '').trim())
+          errors[`risk-${hazard.id}-dueDate`] =
+            '조치되지 않은 높은 위험은 조치 기한을 입력해 주세요.';
+      }
     }
-    setValidationErrors(errors);
+    return errors;
+  };
+  const validateRisk = () => {
+    const active = currentRef.current;
+    if (!active) return false;
+    const errors = riskErrors(active);
+    showValidation(errors);
     const firstKey = Object.keys(errors)[0];
     if (firstKey) {
       validationFocusId.current = firstKey;
-      setMessage(errors[firstKey]);
+      showValidationNotice(errors[firstKey]);
       setStep('risk');
       return false;
     }
+    dismissValidationNotice();
     return true;
   };
   const navigateStep = (target: EditorStep) => {
     if (completingRef.current || exportingRef.current || sharingRef.current)
       return;
     void flushScheduledSave();
+    // A validation hint points at a field on the step being left.
+    if (target !== step) dismissValidationNotice();
     setStep(target);
   };
   const goNext = () => {
@@ -1657,13 +1728,16 @@ export default function TBMApp({
     const now = Date.now();
     const next = completeLog(active, now);
     if (!next) return;
+    const open = openHazards(next).length;
     completingRef.current = true;
     setCompleting(true);
     let completed = false;
     try {
       completed = await persist(
         logListWith(next),
-        '작성완료로 저장했습니다. PDF를 내보낼 수 있습니다.',
+        open
+          ? `작성완료로 저장했습니다. 조치가 끝나지 않은 위험요인 ${open}건은 대시보드 조치 현황에서 추적합니다.`
+          : '작성완료로 저장했습니다. PDF를 내보낼 수 있습니다.',
       );
     } finally {
       completingRef.current = false;
@@ -2122,12 +2196,11 @@ export default function TBMApp({
   // Hazards from risk assessments with their latest follow-up applied.
   const actionItems = useMemo(() => {
     const today = localDate(new Date());
-    // Drafts are still edited in the risk step, so follow-ups track only
-    // completed records.
+    // A new draft is still worked on in the risk step. A record that was
+    // completed stays tracked while it is edited, or reopening it would hide
+    // its open hazards.
     return logs
-      .filter(
-        (log) => log.status === 'completed' && log.riskAssessmentDecision === 'yes',
-      )
+      .filter((log) => wasCompleted(log) && log.riskAssessmentDecision === 'yes')
       .flatMap((log) =>
         (log.hazards ?? []).map((hazard) => {
           const followUp = followUps[log.id]?.[hazard.id];
@@ -2143,6 +2216,7 @@ export default function TBMApp({
             log,
             hazard,
             ...effective,
+            editing: log.status !== 'completed',
             overdue: effective.status !== '완료' && Boolean(effective.dueDate) && effective.dueDate < today,
           };
         }),
@@ -2561,7 +2635,8 @@ export default function TBMApp({
                   조치 현황 <span className="count-badge">{actionItems.length}</span>
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">
-                  작성완료한 일지의 미조치·진행 중 위험요인입니다. 기한 경과{' '}
+                  작성완료한 일지의 미조치·진행 중 위험요인입니다. 완료 후 수정 중인
+                  일지도 포함합니다. 기한 경과{' '}
                   {actionItems.filter((item) => item.overdue).length}건.
                   {storage.saveFollowUp
                     ? ' 여기서 바꾼 조치 결과는 작성완료한 일지를 바꾸지 않습니다.'
@@ -2581,9 +2656,12 @@ export default function TBMApp({
                           </span>
                         </p>
                         <p className="text-xs text-slate-600">
-                          {item.log.date} · {item.log.site || '현장'} · {item.status}
+                          {item.log.date} · {item.log.site || '현장'} · 위험수준{' '}
+                          {item.hazard.level} · {item.status}
+                          {item.editing && ' · 일지 수정 중'}
                         </p>
-                        {!storage.saveFollowUp ? (
+                        {/* A record under edit holds the hazard itself. */}
+                        {!storage.saveFollowUp || item.editing ? (
                           <button
                             type="button"
                             className="action-secondary mt-2"
@@ -3243,28 +3321,47 @@ export default function TBMApp({
                   </span>
                 )}
               </label>
-              <label className="text-xs font-semibold text-slate-600">
-                조치 담당자
-                <input
-                  value={hazard.assignee ?? ''}
-                  onChange={(event) =>
-                    updateHazard(index, { assignee: event.target.value }, 'typing')
-                  }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
-                  placeholder="선택"
-                />
-              </label>
-              <label className="text-xs font-semibold text-slate-600">
-                조치 기한
-                <input
-                  type="date"
-                  value={hazard.dueDate ?? ''}
-                  onChange={(event) =>
-                    updateHazard(index, { dueDate: event.target.value })
-                  }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
-                />
-              </label>
+              {(['assignee', 'dueDate'] as const).map((key) => {
+                const id = `risk-${hazard.id}-${key}`;
+                const error = validationErrors[id];
+                const required = needsActionPlan(hazard);
+                return (
+                  <label key={key} className="text-xs font-semibold text-slate-600">
+                    {key === 'assignee' ? '조치 담당자' : '조치 기한'}
+                    {required && (
+                      <>
+                        <span className="ml-1 text-red-600" aria-hidden="true">
+                          *
+                        </span>
+                        <span className="sr-only"> 필수</span>
+                      </>
+                    )}
+                    <input
+                      id={id}
+                      type={key === 'dueDate' ? 'date' : undefined}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? `${id}-error` : undefined}
+                      value={hazard[key] ?? ''}
+                      onChange={(event) =>
+                        updateHazard(
+                          index,
+                          { [key]: event.target.value },
+                          key === 'assignee' ? 'typing' : 'now',
+                        )
+                      }
+                      className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
+                      placeholder={
+                        key === 'dueDate' ? undefined : required ? '높은 위험 미조치 시 필수' : '선택'
+                      }
+                    />
+                    {error && (
+                      <span id={`${id}-error`} className="mt-1 block text-xs text-red-600">
+                        {error}
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
               <label className="text-xs font-semibold text-slate-600">
                 조치상태
                 <select
@@ -3338,6 +3435,8 @@ export default function TBMApp({
         : [],
     );
     const attendees = current.attendees ?? [];
+    const highRisks = openHighRisks(current);
+    const declined = declinedChecks(current);
     return (
       <div>
         <h2 className="mb-3 text-xl font-bold">
@@ -3384,6 +3483,46 @@ export default function TBMApp({
               ` · TBM ${current.time}–${current.endTime} (${minutesBetween(current.time, current.endTime)}분)`}
           </p>
           <div className="clear-both" />
+          {/* Printed with the record: completing a record files it, it does
+              not clear the work to start. */}
+          {(highRisks.length > 0 || declined.length > 0) && (
+            <section
+              aria-label="조치 필요 사항"
+              className="mb-3 rounded-lg border border-amber-500 bg-amber-50 p-3 text-slate-900"
+              data-pdf-keep
+            >
+              <h3 className="font-bold">조치 필요 사항</h3>
+              <p>
+                작성완료는 기록을 확정하는 것이며 작업 허용을 뜻하지 않습니다. 아래
+                사항을 조치하거나 위험을 통제한 뒤 작업을 시작하세요.
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {highRisks.length > 0 && (
+                  <li>
+                    조치되지 않은 높은 위험 {highRisks.length}건:{' '}
+                    {highRisks
+                      .map(
+                        (hazard) =>
+                          `${hazard.name || '미입력'}(${[
+                            hazard.status,
+                            hazard.assignee && `담당 ${hazard.assignee}`,
+                            hazard.dueDate && `기한 ${hazard.dueDate}`,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')})`,
+                      )
+                      .join(', ')}
+                  </li>
+                )}
+                {declined.length > 0 && (
+                  <li>
+                    ‘아니오’로 답한 확인 항목 {declined.length}건:{' '}
+                    {declined.join(', ')}
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
           <BriefingDocument
             snapshot={signedBatch ? signedBatch.snapshot : briefingSnapshot(current)}
             hazards={current.riskAssessmentDecision === 'yes' ? current.hazards : undefined}
@@ -4726,6 +4865,7 @@ export default function TBMApp({
     } else {
       // An idle timer firing on another view would clear that view's notice.
       void flushScheduledSave();
+      dismissValidationNotice();
       setView(target);
     }
   };
