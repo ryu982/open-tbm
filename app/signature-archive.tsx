@@ -87,7 +87,7 @@ export function SignatureArchive({
         <>
           <div
             ref={report}
-            className="my-3 rounded-lg border border-slate-200 bg-white p-4"
+            className="tbm-doc tbm-doc-sheet my-3"
           >
             <p className="mb-3 font-bold text-amber-800">
               {item.source} · 보관 사본
