@@ -1537,3 +1537,378 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ── TBM 일지 문서 ──────────────────────────────────────────────
+   완료 기록 미리보기, PDF, 근로자 확인 화면, 보관 사본이 함께 쓴다.
+   PDF는 화면을 그림으로 옮기므로 색은 hex만 쓰고 그림자·배경 이미지는
+   쓰지 않는다. 배치는 화면 폭이 아니라 문서 폭(컨테이너)에 맞춘다. */
+/* html2canvas finds each font's baseline with a 1px probe image that it
+   appends to <body> in a temporary <div>. Preflight makes images block level,
+   which puts the probe on its own line and draws all PDF text a few pixels
+   too low. lib/pdf.ts sets data-pdf-export on <html> while it renders. */
+html[data-pdf-export] > body > div:last-child:not([data-pdf-paper]) > img {
+  display: inline;
+}
+
+.tbm-doc {
+  container: tbm-doc / inline-size;
+  color: #14242f;
+  line-height: 1.6;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.tbm-doc-sheet {
+  border: 1px solid #dfe6ec;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 16px;
+  font-size: 14px;
+}
+@media (min-width: 768px) {
+  .tbm-doc-sheet {
+    padding: 28px 32px;
+  }
+}
+
+/* 머리: 제목과 결재란 */
+.tbm-doc-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #14242f;
+}
+.tbm-doc-titles {
+  flex: 1 1 15em;
+  min-width: 0;
+}
+.tbm-doc-title {
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.tbm-doc-meta {
+  margin-top: 4px;
+  font-size: 0.85em;
+  color: #47586a;
+}
+.tbm-doc-draft {
+  display: inline-block;
+  margin-bottom: 6px;
+  border: 1px solid #c9772a;
+  background: #fff1dc;
+  padding: 1px 8px;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: #6b3a00;
+}
+/* 표 테두리는 겹치지 않게 한쪽씩만 긋는다. PDF로 그릴 때 border-collapse의
+   겹친 테두리가 두 줄로 나오기 때문이다. 위쪽 선은 표가 아니라 첫 줄 칸에
+   둔다. 쪽이 줄 사이에서 나뉠 때 선이 앞쪽에 따로 남지 않게 하기 위해서다. */
+.tbm-doc-approval {
+  flex: none;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-top: 1px solid #8f9ca6;
+  border-left: 1px solid #8f9ca6;
+  text-align: center;
+  font-size: 0.85em;
+}
+.tbm-doc-approval th,
+.tbm-doc-approval td {
+  border-right: 1px solid #8f9ca6;
+  border-bottom: 1px solid #8f9ca6;
+}
+.tbm-doc-approval th {
+  background: #e4f1ea;
+  padding: 2px 0;
+  font-weight: 600;
+  color: #14242f;
+}
+.tbm-doc-approval th[scope='col'] {
+  width: 4.8em;
+}
+.tbm-doc-approval th[scope='row'] {
+  width: 2em;
+  padding: 0 0.3em;
+  line-height: 1.3;
+}
+.tbm-doc-approval td {
+  height: 3.8em;
+}
+
+/* 기본 정보 */
+.tbm-doc-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 14px;
+  border-top: 1px solid #a8b3bb;
+  border-left: 1px solid #a8b3bb;
+}
+.tbm-doc-info > div {
+  display: grid;
+  grid-template-columns: 5.8em minmax(0, 1fr);
+  border-right: 1px solid #a8b3bb;
+  border-bottom: 1px solid #a8b3bb;
+}
+.tbm-doc-info dt {
+  border-right: 1px solid #a8b3bb;
+  background: #e4f1ea;
+  padding: 5px 8px;
+  font-weight: 600;
+}
+.tbm-doc-info dd {
+  min-width: 0;
+  margin: 0;
+  padding: 5px 8px;
+}
+
+/* 본문 */
+.tbm-doc-notice {
+  margin-top: 14px;
+  border: 1px solid #c9772a;
+  background: #fff4e3;
+  padding: 10px 12px;
+}
+.tbm-doc-notice h3 {
+  font-weight: 700;
+}
+.tbm-doc-h {
+  margin-top: 1.5em;
+  border-bottom: 1px solid #14242f;
+  padding-bottom: 3px;
+  font-size: 1.07em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.tbm-doc-h + * {
+  margin-top: 6px;
+}
+.tbm-doc-line {
+  white-space: pre-wrap;
+}
+.tbm-doc-note {
+  margin-top: 6px;
+  font-size: 0.85em;
+  color: #47586a;
+}
+.tbm-doc-field {
+  margin-top: 6px;
+}
+.tbm-doc-field b {
+  margin-right: 0.5em;
+  font-weight: 600;
+}
+.tbm-doc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tbm-doc-list > li {
+  position: relative;
+  padding-left: 0.9em;
+}
+.tbm-doc-list > li::before {
+  content: '·';
+  position: absolute;
+  left: 0.15em;
+  font-weight: 700;
+}
+.tbm-doc-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-left: 1px solid #a8b3bb;
+  font-size: 0.93em;
+  line-height: 1.5;
+}
+.tbm-doc-table > :first-child > tr:first-child > * {
+  border-top: 1px solid #a8b3bb;
+}
+.tbm-doc-table th,
+.tbm-doc-table td {
+  border-right: 1px solid #a8b3bb;
+  border-bottom: 1px solid #a8b3bb;
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.tbm-doc-table th {
+  background: #e4f1ea;
+  font-weight: 600;
+  color: #14242f;
+}
+.tbm-doc-table .is-center {
+  text-align: center;
+}
+.tbm-doc-table .is-nowrap {
+  white-space: nowrap;
+}
+.tbm-doc-guide th {
+  width: 6.5em;
+}
+.tbm-doc-checks th:last-child,
+.tbm-doc-checks td:last-child {
+  width: 5.5em;
+}
+.tbm-doc-tag {
+  display: inline-block;
+  min-width: 3.4em;
+  border: 1px solid #a8b3bb;
+  background: #ffffff;
+  padding: 0 6px;
+  text-align: center;
+  font-weight: 600;
+}
+.tbm-doc-tag[data-tone='warn'] {
+  border-color: #c9772a;
+  background: #fbdcb8;
+}
+.tbm-doc-tag[data-tone='mid'] {
+  border-color: #b9a36a;
+  background: #f6ecd2;
+}
+
+/* 사진 */
+.tbm-doc-photos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 12px;
+  margin-top: 8px;
+}
+.tbm-doc-photo-frame {
+  border: 1px solid #a8b3bb;
+  background: #f1f4f5;
+  padding: 4px;
+}
+.tbm-doc-photo img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 17em;
+  margin: 0 auto;
+}
+.tbm-doc-photo figcaption {
+  margin-top: 3px;
+  font-size: 0.85em;
+  color: #47586a;
+}
+.tbm-doc-photo figcaption b {
+  margin-right: 0.5em;
+  font-weight: 600;
+  color: #14242f;
+}
+
+/* 참석자 서명표: 넓은 문서에서는 두 단으로 나눈다 */
+.tbm-doc-attendees {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 12px;
+  /* 두 단의 줄 높이가 같아야 번호가 나란히 놓인다 */
+  align-items: start;
+}
+.tbm-doc-attendees th:first-child,
+.tbm-doc-attendees td:first-child {
+  width: 3.4em;
+  text-align: center;
+}
+.tbm-doc-attendees th:last-child,
+.tbm-doc-attendees td:last-child {
+  width: 42%;
+}
+.tbm-doc-attendees td {
+  height: 2.9em;
+  vertical-align: middle;
+}
+.tbm-doc-attendees td:last-child {
+  font-size: 0.9em;
+  color: #47586a;
+}
+/* 한 단일 때 둘째 표는 머리글 없이 첫 표에 바로 이어진다 */
+.tbm-doc-attendees-next {
+  margin-top: 0;
+}
+.tbm-doc-attendees-next thead {
+  display: none;
+}
+
+/* 전자서명 내역 */
+.tbm-doc-sign {
+  margin-top: 8px;
+  border: 1px solid #a8b3bb;
+  padding: 8px 10px;
+  font-size: 0.93em;
+}
+
+@container tbm-doc (min-width: 520px) {
+  .tbm-doc-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tbm-doc-info > .is-wide {
+    grid-column: 1 / -1;
+  }
+  .tbm-doc-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tbm-doc-attendees[data-columns='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tbm-doc-attendees[data-columns='2'] .tbm-doc-attendees-next {
+    margin-top: 6px;
+  }
+  .tbm-doc-attendees[data-columns='2'] .tbm-doc-attendees-next thead {
+    display: table-header-group;
+  }
+}
+
+/* 좁은 문서(휴대폰 화면)에서는 위험요인 표를 항목별로 세워 보여 준다 */
+@container tbm-doc (max-width: 519px) {
+  .tbm-doc-hazards,
+  .tbm-doc-hazards tbody,
+  .tbm-doc-hazards tr,
+  .tbm-doc-hazards td {
+    display: block;
+  }
+  .tbm-doc-hazards thead {
+    display: none;
+  }
+  .tbm-doc-hazards {
+    border: 0;
+  }
+  .tbm-doc-hazards tr {
+    margin-top: 8px;
+    border: 1px solid #a8b3bb;
+  }
+  .tbm-doc-hazards td,
+  .tbm-doc-hazards td.is-center {
+    position: relative;
+    min-height: 2.3em;
+    border: 0;
+    border-top: 1px solid #dbe2e7;
+    padding: 4px 8px 4px 6.4em;
+    text-align: left;
+  }
+  .tbm-doc-hazards td::before {
+    content: attr(data-label);
+    position: absolute;
+    top: 4px;
+    left: 8px;
+    font-weight: 600;
+    color: #47586a;
+  }
+  .tbm-doc-hazards td:first-child {
+    border-top: 0;
+    background: #e4f1ea;
+    padding-left: 8px;
+    font-weight: 600;
+  }
+  .tbm-doc-hazards td:first-child::before {
+    content: none;
+  }
+}
