@@ -76,5 +76,15 @@ git status --short
 - `.env*`(`.env.example` 제외): 운영 비밀값.
 - `.manual-build/`: 설명서 제작용 임시 파일.
 - `*.local.md`(`ops.local.md` 등): 운영 식별자. 4장 참조.
+- `internal/`, `deliverables/`: 보안 검토·사업 기획·배포 증빙 같은 내부 문서와 배포용 산출물.
 
 모두 `.gitignore`에 있다. 새 파일을 추가하기 전에 실제 고객 정보나 비밀값이 없는지 확인한다.
+
+## 7. 공개 저장소 작성 규칙
+
+이 저장소는 공개된다. 커밋·PR·이슈에 쓴 내용은 나중에 지워도 GitHub에 남을 수 있으므로 올리기 전에 확인한다.
+
+- 커밋 작성자 이메일은 개인 주소 대신 GitHub noreply 주소(`ID+계정@users.noreply.github.com`)를 쓴다. 커밋 전에 `git config user.email`로 확인한다.
+- 커밋 메시지, PR·이슈의 제목·본문·댓글에 운영 식별자(4장 변수의 실제 값, 리비전·빌드 ID), 실제 사업장·이용자 정보, 로컬 경로를 쓰지 않는다.
+- 화면 캡처와 예시 자료에는 `example.com` 주소와 가상의 이름·사업장만 쓴다.
+- 아직 조치하지 않은 보안 문제는 공개 문서·이슈에 적지 않는다. 제보 절차는 [SECURITY.md](SECURITY.md)를 따른다.
