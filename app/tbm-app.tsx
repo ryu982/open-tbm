@@ -289,14 +289,14 @@ const downloadCsv = (name: string, rows: CsvValue[][]) => {
   }
 };
 const RECORD_PAGE = 50;
+/** Rows of the printed sign-off table kept together on one PDF page. */
+const ATTENDEES_PER_SHEET = 50;
 const reportDateTime = (value: number) =>
   new Intl.DateTimeFormat('ko-KR', {
     timeZone: 'Asia/Seoul',
     dateStyle: 'short',
     timeStyle: 'short',
   }).format(value);
-const reportCell = 'border border-slate-300 px-2 py-1 align-top';
-const reportHead = `${reportCell} bg-emerald-50 text-left font-semibold text-slate-800`;
 const displayDateTime = (value?: string) => {
   if (!value) return '-';
   const date = new Date(value);
@@ -3435,6 +3435,16 @@ export default function TBMApp({
         : [],
     );
     const attendees = current.attendees ?? [];
+    // Printed sign-off table: a long list is split into two columns. It is
+    // also cut into groups that each fit on one PDF page, so the numbers keep
+    // running in order when the list continues on the next page.
+    const attendeeRows = attendees.map((name, index) => ({ name, index }));
+    const attendeeSheets: Array<Array<typeof attendeeRows>> = [];
+    for (let start = 0; start < attendeeRows.length; start += ATTENDEES_PER_SHEET) {
+      const rows = attendeeRows.slice(start, start + ATTENDEES_PER_SHEET);
+      const split = rows.length > 6 ? Math.ceil(rows.length / 2) : rows.length;
+      attendeeSheets.push([rows.slice(0, split), rows.slice(split)].filter((column) => column.length));
+    }
     const highRisks = openHighRisks(current);
     const declined = declinedChecks(current);
     return (
@@ -3448,55 +3458,56 @@ export default function TBMApp({
             작성완료로 저장되었습니다. PDF로 내보낼 수 있습니다.
           </p>
         )}
-        <div
-          ref={reportRef}
-          className="rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6"
-        >
-          {current.status !== 'completed' && <p>초안 · 작성 미완료</p>}
-          {/* Printed approvals: blank cells are signed by hand after printing. */}
-          <table className="float-right mb-2 ml-3 border-collapse text-center text-xs" data-pdf-keep>
-            <thead>
-              <tr>
-                {['작성', '검토', '승인'].map((role) => (
-                  <th key={role} className={`${reportHead} w-16 text-center`}>
-                    {role}
+        <div ref={reportRef} data-tbm-report className="tbm-doc tbm-doc-sheet">
+          <header className="tbm-doc-header" data-pdf-keep>
+            <div className="tbm-doc-titles">
+              {current.status !== 'completed' && (
+                <p className="tbm-doc-draft">초안 · 작성 미완료</p>
+              )}
+              <h1 className="tbm-doc-title">
+                {companyName?.trim() ? `${companyName.trim()} TBM 일지` : 'TBM 일지'}
+              </h1>
+              <p className="tbm-doc-meta">
+                기록번호 {current.id.slice(0, 8)} · 버전 {Math.max(1, current.revision || 1)} ·{' '}
+                {current.status === 'completed' && current.completedAt
+                  ? `작성완료 ${reportDateTime(current.completedAt)}`
+                  : `최초 작성 ${reportDateTime(current.createdAt)}`}
+                {typeof current.endTime === 'string' &&
+                  minutesBetween(current.time, current.endTime) !== null &&
+                  ` · TBM ${current.time}–${current.endTime} (${minutesBetween(current.time, current.endTime)}분)`}
+              </p>
+            </div>
+            {/* Printed approvals: blank cells are signed by hand after printing. */}
+            <table className="tbm-doc-approval">
+              <tbody>
+                <tr>
+                  <th scope="row" rowSpan={2}>
+                    결<br />재
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                {['작성', '검토', '승인'].map((role) => (
-                  <td key={role} className={`${reportCell} h-12`} aria-label={`${role} 서명란`} />
-                ))}
-              </tr>
-            </tbody>
-          </table>
-          <h1 className="mb-1 text-xl font-bold">{companyName?.trim() ? `${companyName.trim()} TBM 일지` : 'TBM 일지'}</h1>
-          <p className="mb-3 text-xs text-slate-600">
-            기록번호 {current.id.slice(0, 8)} · 버전 {Math.max(1, current.revision || 1)} ·{' '}
-            {current.status === 'completed' && current.completedAt
-              ? `작성완료 ${reportDateTime(current.completedAt)}`
-              : `최초 작성 ${reportDateTime(current.createdAt)}`}
-            {typeof current.endTime === 'string' &&
-              minutesBetween(current.time, current.endTime) !== null &&
-              ` · TBM ${current.time}–${current.endTime} (${minutesBetween(current.time, current.endTime)}분)`}
-          </p>
-          <div className="clear-both" />
+                  {['작성', '검토', '승인'].map((role) => (
+                    <th key={role} scope="col">
+                      {role}
+                    </th>
+                  ))}
+                </tr>
+                <tr>
+                  {['작성', '검토', '승인'].map((role) => (
+                    <td key={role} aria-label={`${role} 서명란`} />
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </header>
           {/* Printed with the record: completing a record files it, it does
               not clear the work to start. */}
           {(highRisks.length > 0 || declined.length > 0) && (
-            <section
-              aria-label="조치 필요 사항"
-              className="mb-3 rounded-lg border border-amber-500 bg-amber-50 p-3 text-slate-900"
-              data-pdf-keep
-            >
-              <h3 className="font-bold">조치 필요 사항</h3>
+            <section aria-label="조치 필요 사항" className="tbm-doc-notice" data-pdf-keep>
+              <h3>조치 필요 사항</h3>
               <p>
                 작성완료는 기록을 확정하는 것이며 작업 허용을 뜻하지 않습니다. 아래
                 사항을 조치하거나 위험을 통제한 뒤 작업을 시작하세요.
               </p>
-              <ul className="mt-1 list-disc pl-5">
+              <ul className="tbm-doc-list">
                 {highRisks.length > 0 && (
                   <li>
                     조치되지 않은 높은 위험 {highRisks.length}건:{' '}
@@ -3525,33 +3536,38 @@ export default function TBMApp({
           )}
           <BriefingDocument
             snapshot={signedBatch ? signedBatch.snapshot : briefingSnapshot(current)}
-            hazards={current.riskAssessmentDecision === 'yes' ? current.hazards : undefined}
+            record={current}
             hideTitle
           />
-          <h3 className="mt-4 border-b border-emerald-600 pb-1 font-bold">
-            참석자 {attendees.length}명
-          </h3>
+          <h3 className="tbm-doc-h">참석자 {attendees.length}명</h3>
           {attendees.length ? (
-            <table className="mt-1 w-full border-collapse text-sm">
-              <thead>
-                <tr>
-                  <th className={`${reportHead} w-12`}>번호</th>
-                  <th className={reportHead}>성명</th>
-                  <th className={`${reportHead} w-40`}>서명</th>
-                </tr>
-              </thead>
-              <tbody>
-                {attendees.map((name, index) => (
-                  <tr key={`${index}-${name}`}>
-                    <td className={reportCell}>{index + 1}</td>
-                    <td className={reportCell}>{name}</td>
-                    <td className={`${reportCell} h-10 text-xs text-slate-600`}>
-                      {signedNames.has(name) ? '전자서명 (아래 참조)' : ''}
-                    </td>
-                  </tr>
+            attendeeSheets.map((columns, sheetIndex) => (
+              <div key={sheetIndex} className="tbm-doc-attendees" data-columns={columns.length} data-pdf-keep>
+                {columns.map((column, columnIndex) => (
+                  <table
+                    key={columnIndex}
+                    className={`tbm-doc-table${columnIndex ? ' tbm-doc-attendees-next' : ''}`}
+                  >
+                    <thead>
+                      <tr>
+                        <th>번호</th>
+                        <th>성명</th>
+                        <th>서명</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {column.map(({ name, index }) => (
+                        <tr key={`${index}-${name}`}>
+                          <td>{index + 1}</td>
+                          <td>{name}</td>
+                          <td>{signedNames.has(name) ? '전자서명 (아래 참조)' : ''}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            ))
           ) : (
             <p>없음</p>
           )}

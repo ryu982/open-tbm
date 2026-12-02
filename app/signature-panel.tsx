@@ -25,17 +25,17 @@ export function SignatureReport({
   stale?: boolean;
 }) {
   return (
-    <section className="mt-5 border-t border-slate-300 pt-3">
-      <h2 className="text-lg font-bold">참여 확인 및 전자서명</h2>
-      <p className="text-xs text-slate-600">
+    <section>
+      <h2 className="tbm-doc-h">참여 확인 및 전자서명</h2>
+      <p className="tbm-doc-note">
         확인 {batch.members.filter((m) => m.confirmedAt).length}명 · 요청{' '}
         {batch.members.length}건 · {stale ? '마지막 동기화' : '조회'}{' '}
         {signatureDate(checkedAt)} (한국 시간)
       </p>
-      <p className="break-all text-xs text-slate-500">
+      <p className="tbm-doc-note break-all">
         확인 버전: {batch.revisionId} · 내용 해시: {batch.snapshotHash}
       </p>
-      <p className="text-xs text-slate-500">
+      <p className="tbm-doc-note">
         발송 접수는 메일 서버 수락 시각입니다. 내용 표시는 자동 미리보기도
         포함할 수 있으며 참여 확인과 구분합니다.
       </p>
@@ -48,7 +48,7 @@ export function SignatureReport({
         <article
           key={member.id}
           data-pdf-keep
-          className="mt-3 break-inside-avoid rounded-lg border border-slate-200 p-3 text-sm"
+          className="tbm-doc-sign"
         >
           <p className="break-all">
             <strong>{member.name}</strong> · {member.email || '이메일 없음'}

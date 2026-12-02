@@ -816,7 +816,7 @@ for (const decision of ['no', 'yes', 'unanswered']) {
     );
     await open(log, undefined, { companyName: '  테스트 회사  ' });
     await click(stepButton('작성완료'));
-    const report = document.querySelector('#tbm-editor-panel h1').parentElement;
+    const report = document.querySelector('#tbm-editor-panel [data-tbm-report]');
     if (decision !== 'unanswered') {
       await click(findButton('PDF 내보내기', actions()));
       assert.equal(exportPdf.mock.calls[0].arguments[0], report);
@@ -1241,7 +1241,7 @@ test('the printable report has approval cells, a record number, an attendee sign
     }),
   );
   await click(stepButton('작성완료'));
-  const report = document.querySelector('#tbm-editor-panel h1').parentElement;
+  const report = document.querySelector('#tbm-editor-panel [data-tbm-report]');
   const headers = [...report.querySelectorAll('th')].map((node) => node.textContent);
   for (const label of ['작성', '검토', '승인', '번호', '성명', '서명', '위험요인', '통제대책', '조치상태'])
     assert.ok(headers.includes(label), label);
@@ -1250,6 +1250,76 @@ test('the printable report has approval cells, a record number, an attendee sign
   const rows = [...report.querySelectorAll('tbody tr')].map((row) => row.textContent);
   assert.ok(rows.includes('1김안전'));
   assert.ok(rows.some((row) => row.includes('끼임') && row.includes('덮개')));
+});
+
+test('the printable report lays out a content card as a guide table, a check table and answers', async () => {
+  const log = validLog({ status: 'completed', completedAt: 123 });
+  Object.assign(log.tbmContents[0].snapshot, {
+    guide: [{ title: '시작 전', items: ['보호구 상태를 봅니다.', '통로를 비웁니다.'] }],
+    fields: [
+      { id: 'note', label: '특이사항', type: 'text', required: false, order: 2 },
+      { id: 'ppe', label: '보호구 착용', type: 'boolean', required: false, order: 1 },
+      { id: 'path', label: '통로 확보', type: 'boolean', required: false, order: 3 },
+    ],
+    disclaimer: '현장 여건에 맞게 적용하세요.',
+  });
+  log.tbmContents[0].responses = { ppe: true, path: false, note: '없음' };
+  await open(log);
+  await click(stepButton('작성완료'));
+  const report = document.querySelector('#tbm-editor-panel [data-tbm-report]');
+  const cells = (selector) =>
+    [...report.querySelectorAll(selector)].map((row) =>
+      [...row.cells].map((cell) => cell.textContent),
+    );
+  assert.deepEqual(cells('.tbm-doc-guide tr'), [
+    ['시작 전', '보호구 상태를 봅니다.통로를 비웁니다.'],
+  ]);
+  assert.deepEqual(cells('.tbm-doc-checks tbody tr'), [
+    ['보호구 착용', '예'],
+    ['통로 확보', '아니오'],
+  ]);
+  assert.equal(report.querySelector('.tbm-doc-field').textContent, '특이사항없음');
+  assert.match(report.textContent, /주의: 현장 여건에 맞게 적용하세요\./);
+  // The tables replace the snapshot's text lines; nothing is shown twice.
+  assert.doesNotMatch(report.textContent, /보호구 착용: 예|통로 확보: 아니오/);
+});
+
+test('the printable report keeps a card saved by an old version as plain lines', async () => {
+  const log = validLog({ status: 'completed', completedAt: 123 });
+  log.tbmContents[0].contentId = 'legacy-1';
+  log.tbmContents[0].responses = { 점검: '완료' };
+  await open(log);
+  await click(stepButton('작성완료'));
+  const report = document.querySelector('#tbm-editor-panel [data-tbm-report]');
+  assert.match(report.textContent, /시험 안전교육작업 전 점검점검=완료/);
+  assert.equal(report.querySelector('.tbm-doc-checks, .tbm-doc-guide'), null);
+});
+
+test('the attendee sign-off table uses two columns and groups that fit on one PDF page', async () => {
+  const names = (count) => Array.from({ length: count }, (_, i) => `작업자${i + 1}`);
+  const sheets = () =>
+    [...document.querySelectorAll('#tbm-editor-panel [data-tbm-report] .tbm-doc-attendees')].map(
+      (sheet) => ({
+        keep: sheet.hasAttribute('data-pdf-keep'),
+        columns: [...sheet.querySelectorAll('table')].map((table) =>
+          [...table.tBodies[0].rows].map((row) => Number(row.cells[0].textContent)),
+        ),
+      }),
+    );
+  await open(validLog({ status: 'completed', completedAt: 123, attendees: names(6) }));
+  await click(stepButton('작성완료'));
+  assert.deepEqual(sheets(), [{ keep: true, columns: [[1, 2, 3, 4, 5, 6]] }]);
+  await act(async () => root.unmount());
+  host.remove();
+  root = null;
+  await open(validLog({ status: 'completed', completedAt: 123, attendees: names(107) }));
+  await click(stepButton('작성완료'));
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  assert.deepEqual(sheets(), [
+    { keep: true, columns: [range(1, 25), range(26, 50)] },
+    { keep: true, columns: [range(51, 75), range(76, 100)] },
+    { keep: true, columns: [range(101, 104), range(105, 107)] },
+  ]);
 });
 
 test('a full device shows a Korean storage message instead of the browser error', async () => {
