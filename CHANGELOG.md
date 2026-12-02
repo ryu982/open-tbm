@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- LAST-RECORDED-COMMIT: 8289201 -->
+<!-- LAST-RECORDED-COMMIT: 4f5150f -->
 
 이 프로젝트의 모든 주요 변경을 기록한다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/), 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따른다. 기록 절차와 버전 규칙은 [AGENTS.md](AGENTS.md), 배포 식별자와 롤백 대상은 별도 비공개 운영 기록에서 관리한다.
 
@@ -9,7 +9,7 @@
 ## [Unreleased]
 
 ### Changed
-- [T-261202-02] 공개 저장소 정리: ① 문서·테스트·변경 기록의 실제 서비스 주소를 자리표시자 `tbm.example`·`app.tbm.example`로 교체하고 주소 이전 문서를 `docs/DOMAIN_MOVE.md`로 이름 변경. ② 이전 주소 안내 대상(`lib/domain-move.ts`)을 소스 고정값에서 웹 빌드 환경변수 `NEXT_PUBLIC_MOVED_APP_HOSTS`(`이전호스트=https://새출처`, 쉼표 구분)로 변경. 설정하지 않으면 이동 안내와 이전 주소 서비스워커 해제가 동작하지 않는다. ③ 변경 기록의 운영 세부(등록업체, 전환 시각, 권한·주기 값)를 일반 표현으로 정리. ④ 하단 비교 링크의 저장소 이름 수정 — 커밋 (다음 `[기록]` 커밋에서 기입) · 작성: Claude Code · 2026-12-02
+- [T-261202-02] 공개 저장소 정리: ① 문서·테스트·변경 기록의 실제 서비스 주소를 자리표시자 `tbm.example`·`app.tbm.example`로 교체하고 주소 이전 문서를 `docs/DOMAIN_MOVE.md`로 이름 변경. ② 이전 주소 안내 대상(`lib/domain-move.ts`)을 소스 고정값에서 웹 빌드 환경변수 `NEXT_PUBLIC_MOVED_APP_HOSTS`(`이전호스트=https://새출처`, 쉼표 구분)로 변경. 설정하지 않으면 이동 안내와 이전 주소 서비스워커 해제가 동작하지 않는다. ③ 변경 기록의 운영 세부(등록업체, 전환 시각, 권한·주기 값)를 일반 표현으로 정리. ④ 하단 비교 링크의 저장소 이름 수정 — 커밋 `4f5150f` · 작성: Claude Code · 2026-12-02
   - 검증(Node 22): 웹 타입/린트 통과, 핵심 66/66(신규 2건 포함)·편집기 88/88, 서버 타입·빌드·테스트 49/49 통과. 실패·취소·건너뜀 0. 웹 빌드(`build:node`)는 변수를 준 경우 클라이언트 묶음에 값이 들어가고, 주지 않은 경우 들어가지 않음을 확인. 실제 브라우저 화면은 확인하지 않았다.
 - [T-261202-01] 저장소 공개 준비: README에 저작권 고지, 취약점 제보 방법(`SECURITY.md`), 공개 저장소 작성 규칙(AGENTS.md 7장), 내부 문서·배포 산출물 폴더 git 제외(`internal/`, `deliverables/`) — 커밋 `8289201` · 작성: Claude Code · 2026-12-02
   - 검증(Node 22): 웹 타입/린트 통과, 핵심 64/64·편집기 88/88, 서버 타입·빌드·49/49 통과, 설치형 가드 9/9·타입·builder 구성·빌드 통과(설치형 앱 식별자 `kr.tbm.secure`). 실패·취소·건너뜀 0.
