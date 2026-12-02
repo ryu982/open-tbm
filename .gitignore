@@ -51,3 +51,6 @@ next-env.d.ts
 /.manual-build/
 # Operational identifiers kept out of git (see AGENTS.md section 4)
 *.local.md
+# Internal documents and deliverables (see AGENTS.md section 6)
+/internal/
+/deliverables/
