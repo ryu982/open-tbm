@@ -9,6 +9,8 @@
 ## [Unreleased]
 
 ### Changed
+- [T-261202-02] 공개 저장소 정리: ① 문서·테스트·변경 기록의 실제 서비스 주소를 자리표시자 `tbm.example`·`app.tbm.example`로 교체하고 주소 이전 문서를 `docs/DOMAIN_MOVE.md`로 이름 변경. ② 이전 주소 안내 대상(`lib/domain-move.ts`)을 소스 고정값에서 웹 빌드 환경변수 `NEXT_PUBLIC_MOVED_APP_HOSTS`(`이전호스트=https://새출처`, 쉼표 구분)로 변경. 설정하지 않으면 이동 안내와 이전 주소 서비스워커 해제가 동작하지 않는다. ③ 변경 기록의 운영 세부(등록업체, 전환 시각, 권한·주기 값)를 일반 표현으로 정리. ④ 하단 비교 링크의 저장소 이름 수정 — 커밋 (다음 `[기록]` 커밋에서 기입) · 작성: Claude Code · 2026-12-02
+  - 검증(Node 22): 웹 타입/린트 통과, 핵심 66/66(신규 2건 포함)·편집기 88/88, 서버 타입·빌드·테스트 49/49 통과. 실패·취소·건너뜀 0. 웹 빌드(`build:node`)는 변수를 준 경우 클라이언트 묶음에 값이 들어가고, 주지 않은 경우 들어가지 않음을 확인. 실제 브라우저 화면은 확인하지 않았다.
 - [T-261202-01] 저장소 공개 준비: README에 저작권 고지, 취약점 제보 방법(`SECURITY.md`), 공개 저장소 작성 규칙(AGENTS.md 7장), 내부 문서·배포 산출물 폴더 git 제외(`internal/`, `deliverables/`) — 커밋 `8289201` · 작성: Claude Code · 2026-12-02
   - 검증(Node 22): 웹 타입/린트 통과, 핵심 64/64·편집기 88/88, 서버 타입·빌드·49/49 통과, 설치형 가드 9/9·타입·builder 구성·빌드 통과(설치형 앱 식별자 `kr.tbm.secure`). 실패·취소·건너뜀 0.
 - [T-261115-03] 미조치 위험 관리: ① 위험수준 '높음'이면서 조치상태가 '완료'가 아닌 위험요인은 조치 담당자·기한을 입력해야 작성완료할 수 있다. ② 미리보기·완료 기록·PDF에 '조치 필요 사항'(높은 위험 미조치, '아니오'로 답한 확인 항목)과 "작성완료는 기록 확정이며 작업 허용이 아님"을 표시. 서명 대상 스냅샷(`briefingSnapshot`)은 바꾸지 않았다. ③ 작성완료했던 기록을 수정해 초안이 되어도 대시보드 조치 현황에 '수정 중'으로 남는다(한 번도 완료하지 않은 초안은 종전대로 제외) — 커밋 `bfd7ed6` · 작성: Claude Code · 2026-11-15
@@ -18,11 +20,13 @@
   - 검증(T-261115-03·04, Node 22): 웹 타입/린트 통과, 핵심 64/64·편집기 88/88(신규 4건 포함) 통과. 실패·취소·건너뜀 0. 신규 4건 중 3건은 수정 전 코드에서 실패함을 확인. 서버 코드 변경 없음(`verify:server` 미실행). 실제 브라우저 화면은 확인하지 않았다(로그인·서버 필요) — 배포 전 조치 필요 사항 상자와 PDF 출력 모양을 눈으로 확인할 것.
 
 ### 인수인계
+- ⛔ [T-261202-02] `server/.env.example`의 예시값 정리 미완: 작업 세션의 권한 설정이 `.env*` 파일 열기·수정을 막았다. 사람이 직접 수정해야 한다.
+- ⏳ [T-261202-02] 운영 웹 빌드에 `NEXT_PUBLIC_MOVED_APP_HOSTS`를 주지 않으면 이전 주소 안내가 꺼진다. 이전 주소는 이미 랜딩을 제공하고 API 허용 목록에서 빠져 있어 영향이 없다고 판단했다. 주소를 다시 옮길 때는 빌드에 이 값을 넣는다(`Dockerfile`·`cloudbuild.yaml`에는 전달 설정이 아직 없다).
 - ⛔ [T-261102-01] 운영 인프라 보안 설정 후속 작업 대기.
-- ✅ 2026-10-11 완료 — `app.tbm.kr` 개통: 후이즈 DNS A 레코드 추가(사용자) → 인증서 ACTIVE → API·메일 워커 `APP_ORIGIN` 전환. 절차: `docs/DOMAIN_MOVE_APP_TBM_KR.md` 1단계.
-- ✅ 2026-10-11 21:34~21:37 완료 — `tbm.kr` 랜딩 공개 시: 로드밸런서 분리, `tbm.kr/sw.js` → 해제 스크립트, API 허용 목록에서 `https://tbm.kr` 제거(보안). 같은 문서 2단계.
+- ✅ 2026-10-11 완료 — `app.tbm.example` 개통: DNS 레코드 추가(사용자) → 인증서 발급 → API·메일 워커 `APP_ORIGIN` 전환. 배경: `docs/DOMAIN_MOVE.md`.
+- ✅ 2026-10-11 완료 — `tbm.example` 랜딩 공개: `tbm.example/sw.js` → 해제 스크립트, API 허용 목록에서 `https://tbm.example` 제거(보안). 같은 문서.
 - ✅ 2026-11-15 완료 — [T-261115-01] 이전 참석자 빠른 추가와 미배포분(T-261102-01·02, T-261026-01·02) 운영 적용(1.3.0). 사용자가 로그인 후 정상 동작 확인.
-- ✅ 2026-10-23 완료 — [T-261023-01] 서명 메일 즉시 발송 운영 적용(1.2.0). API 서비스 계정 트리거 검증 완료(임시 Job으로 배포 코드 실행 → 실행 2초 뒤 시작·성공, 임시 Job 삭제). 실제 요청 때는 Execution의 `run.googleapis.com/creator`가 API 서비스 계정인지, API 로그에 `signature_dispatch_trigger_failed`가 없는지 보면 된다.
+- ✅ 2026-10-23 완료 — [T-261023-01] 서명 메일 즉시 발송 운영 적용(1.2.0). API의 메일 Job 실행 검증 완료. 확인 방법은 비공개 운영 기록에 있다.
 - ⏳ 2단계 출시 플래그 `COLLAPSE_LOCAL_REVISIONS`, `FOLLOW_UP_RECORDS`(`lib/vault/repository.ts`) 켜기. 조건: 1.0.0이 사용 중인 가장 오래된 버전이자 롤백 대상이 된 뒤. 켤 때 기존 `localOnly` 표식을 첫 실행에 한 번 지우거나 새 표식 키로 바꿔야 한다(코드 주석 참조).
 - ⏳ 1.0.0 운영 실사용 확인: 로그인 후 편집·동기화, 서명 메일 발송, 대면 서명 제출, 직원 일괄 등록. 배포 때 운영 자료로는 시험하지 않았다.
 
@@ -56,24 +60,24 @@
 
 ### Changed
 - [T-261023-01] 서명 메일 즉시 발송: API가 발송 대기열에 넣은 직후 메일 Job을 실행(`TBM_SIGNATURE_DISPATCH_JOB`, 인스턴스당 30초에 1회까지)하고, 워커는 분당 한도를 지키며 대기열이 빌 때까지 보내고(최대 30분, 2분간 못 보내면 종료) 시작 후 45초까지 새 메일을 확인. Scheduler는 재시도·시작 실패 대비 30분 주기 — 커밋 `d055dc8` · 작성: Claude Code · 2026-10-23
-- [T-261023-03] 운영 적용: 메일 Job 이미지 갱신·task 제한 시간 300초→2100초, API 서비스 계정에 메일 Job 한정 `roles/run.invoker`, API `TBM_SIGNATURE_DISPATCH_JOB` 추가, Scheduler `* * * * *`→`*/30 * * * *` — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-23
+- [T-261023-03] 운영 적용: 메일 Job 이미지·제한 시간 갱신, API에 메일 Job 실행 권한과 `TBM_SIGNATURE_DISPATCH_JOB` 추가, Scheduler 주기 30분으로 변경. 세부 값은 비공개 운영 기록 — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-23
 - [T-261011-06] 랜딩 이미지 저장소와 배포 권한 분리 — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
 
 ### Security
 - [T-261023-02] 빌드 업로드에서 `*.local.md`(`ops.local.md` 운영 식별자) 제외(`.gcloudignore`). 이전 빌드 원본에는 포함되어 있었다 — 커밋 `84eaeb3` · 작성: Claude Code · 2026-10-23
-- [T-261011-05] `tbm.kr`을 랜딩으로 넘김(랜딩 세션이 URL 맵 전환). 전환 직후 API `ADDITIONAL_APP_ORIGINS`에서 `https://tbm.kr` 제거(허용 출처 `legacy.example.test`만) — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
+- [T-261011-05] `tbm.example`을 랜딩으로 넘김. 전환 직후 API `ADDITIONAL_APP_ORIGINS`에서 `https://tbm.example` 제거(허용 출처 `legacy.example.test`만) — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
 
 ## [1.1.0] - 2026-10-11
 
-앱 주소 `app.tbm.kr` 개통.
+앱 주소 `app.tbm.example` 개통.
 
 ### Added
 - [T-261011-01] 변경 기록 체계 구성: CHANGELOG.md, 공통 작업 절차 AGENTS.md, Claude Code용 CLAUDE.md — 커밋 `6d4233d` · 작성: Claude Code · 2026-10-11
-- [T-261011-03] `tbm.kr` 접속 시 `app.tbm.kr` 이동 안내: 동기화 상태(대기 건수·오류·오프라인 보관함)에 따라 이동 버튼 또는 경고 표시. 이전 주소의 앱 서비스워커 해제, 랜딩 공개 후 `/sw.js` 자리에 쓸 해제 스크립트 `public/sw-retire.js` — 커밋 `4593b18` · 작성: Claude Code · 2026-10-11
+- [T-261011-03] `tbm.example` 접속 시 `app.tbm.example` 이동 안내: 동기화 상태(대기 건수·오류·오프라인 보관함)에 따라 이동 버튼 또는 경고 표시. 이전 주소의 앱 서비스워커 해제, 랜딩 공개 후 `/sw.js` 자리에 쓸 해제 스크립트 `public/sw-retire.js` — 커밋 `4593b18` · 작성: Claude Code · 2026-10-11
 
 ### Changed
-- [T-261011-03] 앱 주소 이전 준비: 공용 로드밸런서에 `app.tbm.kr` 인증서·경로 추가, 메일·참여 링크 기준 주소 `APP_ORIGIN`을 `app.tbm.kr`로 바꾸는 절차와 랜딩 공개 단계 문서화(`docs/DOMAIN_MOVE_APP_TBM_KR.md`, `server/DEPLOYMENT.md`) — 커밋 `4593b18` · 작성: Claude Code · 2026-10-11
-- [T-261011-04] 운영 전환: `app.tbm.kr` 인증서 발급·로드밸런서 연결, API·메일 워커 `APP_ORIGIN=https://app.tbm.kr`, 허용 출처 `legacy.example.test`·`tbm.kr`(랜딩 전환 전까지), TBM 리소스에 `app=tbm` 라벨 — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
+- [T-261011-03] 앱 주소 이전 준비: 공용 로드밸런서에 `app.tbm.example` 인증서·경로 추가, 메일·참여 링크 기준 주소 `APP_ORIGIN`을 `app.tbm.example`로 바꾸는 절차와 랜딩 공개 단계 문서화(`docs/DOMAIN_MOVE.md`, `server/DEPLOYMENT.md`) — 커밋 `4593b18` · 작성: Claude Code · 2026-10-11
+- [T-261011-04] 운영 전환: `app.tbm.example` 인증서 발급·로드밸런서 연결, API·메일 워커 `APP_ORIGIN=https://app.tbm.example`, 허용 출처 `legacy.example.test`·`tbm.example`(랜딩 전환 전까지) — 커밋 없음(인프라 변경) · 작성: Claude Code · 2026-10-11
 
 ### Security
 - [T-261011-02] AGENTS.md 배포 절차의 운영 식별자(프로젝트 ID·서비스 계정·버킷·서비스·도메인)를 변수로 바꾸고 실제 값을 git 제외 파일 `ops.local.md`로 분리 — 커밋 `46edb7a` · 작성: Claude Code · 2026-10-11
@@ -91,7 +95,7 @@
 - [기준선] 직원 이메일 관리와 근로자 전자서명(참여 링크·메일 워커, DB 마이그레이션 004) — 커밋 `7fde4bd` · 작성: 미상(사후 기록) · 2026-09-29
 - [기준선] 교육 3개·업종별 TBM 12개 기본 카드 추가(17개 → 32개) — 커밋 `7fde4bd` · 작성: 미상(사후 기록) · 2026-09-29
 - [기준선] 새 TBM에 직전 참석자 자동 선택, 전체 선택·해제 토글 — 커밋 `7fde4bd` · 작성: 미상(사후 기록) · 2026-09-29
-- [기준선] 추가 웹 도메인 `tbm.kr` 로그인 허용(`ADDITIONAL_APP_ORIGINS`) — 커밋 `7fde4bd` · 작성: 미상(사후 기록) · 2026-10-06
+- [기준선] 추가 웹 도메인 `tbm.example` 로그인 허용(`ADDITIONAL_APP_ORIGINS`) — 커밋 `7fde4bd` · 작성: 미상(사후 기록) · 2026-10-06
 - [기준선] 미등록 이메일 로그인 시 안내 문구와 `404 EMAIL_NOT_REGISTERED` — 커밋 `7fde4bd` · 작성: 미상(사후 기록) · 2026-10-07
 - [기준선] 이메일 없는 근로자 대면 서명, 직원 일괄 등록(최대 500행), 기록 검색·기간/현장 필터·페이지 나누기, CSV 내보내기, 위험요인 조치 추적, 출력 양식(결재란·서명표·위험성표), 폭염·한파 카드 — 커밋 `7fde4bd` · 작성: 미상(사후 기록) · 2026-10-11
 
@@ -111,6 +115,6 @@
 - [기준선] 계정정보 암호화, RLS·런타임 DB 역할 분리, 다른 사업장 접근 차단 — 커밋 `7fde4bd` · 작성: 미상(사후 기록) · 2026-09-09
 - [기준선] 실제 고객 계정 목록 `account.xlsx`와 로컬 작업 파일을 git 제외 대상에 추가 — 커밋 `7fde4bd` · 작성: Claude Code · 2026-10-11
 
-[Unreleased]: https://github.com/ryu982/tbm/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/ryu982/tbm/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/ryu982/tbm/releases/tag/v1.0.0
+[Unreleased]: https://github.com/ryu982/open-tbm/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/ryu982/open-tbm/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/ryu982/open-tbm/releases/tag/v1.0.0

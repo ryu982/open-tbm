@@ -1,5 +1,5 @@
 // Retires the TBM app worker on an address that no longer serves the app
-// (tbm.kr once it serves the landing page; see lib/domain-move.ts). Serve this
+// (the old address once it serves the landing page; see lib/domain-move.ts). Serve this
 // file as that address's /sw.js: browsers re-check /sw.js on each visit,
 // install this version, and it deletes the app caches and unregisters itself.
 // It has no fetch handler, so every request goes straight to the network.

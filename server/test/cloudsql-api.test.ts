@@ -550,22 +550,22 @@ test("configuration accepts only bare production origins and JSON control bodies
   assert.equal(desktop.missing.length, 0);
   assert.equal(desktop.appOrigin, "app://tbm");
   const domains = loadConfig({ ...baseEnvironment, APP_ORIGIN: "https://legacy.example.test",
-    ADDITIONAL_APP_ORIGINS: " https://tbm.kr/, https://TBM.kr, https://legacy.example.test " });
+    ADDITIONAL_APP_ORIGINS: " https://tbm.example/, https://TBM.example, https://legacy.example.test " });
   assert.equal(domains.missing.length, 0);
   assert.equal(domains.appOrigin, "https://legacy.example.test", "participation links retain the primary origin");
-  assert.deepEqual(domains.additionalAppOrigins, ["https://tbm.kr"]);
-  // Address move: links use app.tbm.kr; the old addresses keep working.
-  const moved = loadConfig({ ...baseEnvironment, APP_ORIGIN: "https://app.tbm.kr",
-    ADDITIONAL_APP_ORIGINS: "https://legacy.example.test,https://tbm.kr" });
+  assert.deepEqual(domains.additionalAppOrigins, ["https://tbm.example"]);
+  // Address move: links use app.tbm.example; the old addresses keep working.
+  const moved = loadConfig({ ...baseEnvironment, APP_ORIGIN: "https://app.tbm.example",
+    ADDITIONAL_APP_ORIGINS: "https://legacy.example.test,https://tbm.example" });
   assert.equal(moved.missing.length, 0);
-  assert.equal(moved.appOrigin, "https://app.tbm.kr");
-  assert.deepEqual(moved.additionalAppOrigins, ["https://legacy.example.test", "https://tbm.kr"]);
-  for (const value of ["*", "https://*.tbm.kr", "http://tbm.kr", "https://tbm.kr/path", "https://tbm.kr?q=1",
-    "https://tbm.kr#fragment", "https://user:pass@tbm.kr", "https://tbm.kr,", "https://tbm.kr,invalid"]) {
+  assert.equal(moved.appOrigin, "https://app.tbm.example");
+  assert.deepEqual(moved.additionalAppOrigins, ["https://legacy.example.test", "https://tbm.example"]);
+  for (const value of ["*", "https://*.tbm.example", "http://tbm.example", "https://tbm.example/path", "https://tbm.example?q=1",
+    "https://tbm.example#fragment", "https://user:pass@tbm.example", "https://tbm.example,", "https://tbm.example,invalid"]) {
     const invalidAdditional = loadConfig({ ...baseEnvironment, APP_ORIGIN: "https://legacy.example.test", ADDITIONAL_APP_ORIGINS: value });
     assert.ok(invalidAdditional.missing.some(entry => entry.startsWith("ADDITIONAL_APP_ORIGINS")), value);
   }
-  assert.ok(loadConfig({ ...baseEnvironment, ADDITIONAL_APP_ORIGINS: "https://tbm.kr" }).missing.includes("APP_ORIGIN"));
+  assert.ok(loadConfig({ ...baseEnvironment, ADDITIONAL_APP_ORIGINS: "https://tbm.example" }).missing.includes("APP_ORIGIN"));
 
   const system = await createTestSystem();
   try {
@@ -585,10 +585,10 @@ test("configuration accepts only bare production origins and JSON control bodies
 test("both exact domains support OTP login while foreign and missing origins remain blocked", async () => {
   const system = await createTestSystem();
   system.config.appOrigin = "https://legacy.example.test";
-  system.config.additionalAppOrigins = ["https://tbm.kr"];
+  system.config.additionalAppOrigins = ["https://tbm.example"];
   try {
     const { adminId } = await bootstrapInitialAdmin(system);
-    for (const origin of ["https://legacy.example.test", "https://tbm.kr"]) {
+    for (const origin of ["https://legacy.example.test", "https://tbm.example"]) {
       const preflight = await system.app.request(`${origin}/api/v1/auth/otp/request`, {
         method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "POST" }
       });
@@ -615,9 +615,9 @@ test("both exact domains support OTP login while foreign and missing origins rem
       assert.equal((await me.json() as { user: { id: string } }).user.id, adminId);
     }
     const mailCount = system.mailbox.messages.length;
-    for (const origin of [undefined, "null", "https://foreign.invalid", "https://tbm.kr.evil.invalid", "https://www.tbm.kr", "http://tbm.kr", "https://tbm.kr:8443"]) {
+    for (const origin of [undefined, "null", "https://foreign.invalid", "https://tbm.example.evil.invalid", "https://www.tbm.example", "http://tbm.example", "https://tbm.example:8443"]) {
       for (const method of ["OPTIONS", "POST"]) {
-        const response = await system.app.request("https://tbm.kr/api/v1/auth/otp/request", {
+        const response = await system.app.request("https://tbm.example/api/v1/auth/otp/request", {
           method, headers: { ...(origin ? { Origin: origin } : {}), "Content-Type": "application/json" },
           ...(method === "POST" ? { body: JSON.stringify({ email: "admin@example.test", purpose: "login" }) } : {})
         });
