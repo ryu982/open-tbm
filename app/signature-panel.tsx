@@ -13,7 +13,7 @@ import {
 } from '@/lib/signatures';
 import type { TBMLog } from '@/lib/storage';
 import type { TBMStoragePort } from '@/lib/vault/port';
-import { BriefingDocument } from './briefing-document';
+import { BriefingDocument, recordDateTime } from './briefing-document';
 
 export function SignatureReport({
   batch,
@@ -30,7 +30,7 @@ export function SignatureReport({
       <p className="tbm-doc-note">
         확인 {batch.members.filter((m) => m.confirmedAt).length}명 · 요청{' '}
         {batch.members.length}건 · {stale ? '마지막 동기화' : '조회'}{' '}
-        {signatureDate(checkedAt)} (한국 시간)
+        {recordDateTime(checkedAt, true)} (한국 시간)
       </p>
       <p className="tbm-doc-note break-all">
         확인 버전: {batch.revisionId} · 내용 해시: {batch.snapshotHash}
@@ -40,7 +40,7 @@ export function SignatureReport({
         포함할 수 있으며 참여 확인과 구분합니다.
       </p>
       {stale && (
-        <p className="text-sm text-amber-700">
+        <p className="tbm-doc-note is-warn">
           최신 확인 상태를 읽지 못했습니다. 아래는 마지막 저장 자료입니다.
         </p>
       )}
@@ -57,20 +57,22 @@ export function SignatureReport({
           </p>
           <p>
             최초 발송 접수:{' '}
-            {signatureDate(
+            {recordDateTime(
               member.attempts.find((a) => a.sentAt)?.sentAt ?? null,
+              true,
             )}
           </p>
           {member.attempts.filter((a) => a.sentAt).length > 1 && (
             <p>
               최근 발송 접수:{' '}
-              {signatureDate(
+              {recordDateTime(
                 member.attempts.filter((a) => a.sentAt).at(-1)?.sentAt ?? null,
+                true,
               )}
             </p>
           )}
-          <p>최초 내용 표시: {signatureDate(member.viewedAt)} (참고)</p>
-          <p>참여 확인·서명: {signatureDate(member.confirmedAt)}</p>
+          <p>최초 내용 표시: {recordDateTime(member.viewedAt, true)} (참고)</p>
+          <p>참여 확인·서명: {recordDateTime(member.confirmedAt, true)}</p>
           <p>
             상태:{' '}
             {member.confirmedAt
@@ -89,13 +91,13 @@ export function SignatureReport({
               alt={`${member.name}의 직접 서명`}
             />
           )}
-          <p className="mt-1 text-xs text-slate-600">{member.statement}</p>
-          <div className="mt-2 text-xs text-slate-600">
+          <p className="tbm-doc-note">{member.statement}</p>
+          <div className="tbm-doc-note">
             {member.attempts.map((a, i) => (
               <p key={a.id}>
-                {i + 1}차 요청 {signatureDate(a.requestedAt)} ·{' '}
+                {i + 1}차 요청 {recordDateTime(a.requestedAt, true)} ·{' '}
                 {deliveryState(a.state)}
-                {a.sentAt ? ` ${signatureDate(a.sentAt)}` : ''}
+                {a.sentAt ? ` ${recordDateTime(a.sentAt, true)}` : ''}
                 {a.errorCode ? ` (${a.errorCode})` : ''}
               </p>
             ))}
@@ -411,7 +413,7 @@ export function SignaturePanel({
             <summary className="min-h-11 text-sm">
               이전 발송본과 서명 보기 · {signatureDate(old.createdAt)}
             </summary>
-            <div className="rounded-lg bg-white p-3">
+            <div className="tbm-doc tbm-doc-sheet">
               <BriefingDocument snapshot={old.snapshot} />
               <SignatureReport batch={old} checkedAt={data.checkedAt} />
             </div>

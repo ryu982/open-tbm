@@ -68,7 +68,7 @@ import {
   wasCompleted,
 } from '@/lib/risk-control';
 import { EmployeePicker } from './employee-manager';
-import { BriefingDocument } from './briefing-document';
+import { BriefingDocument, recordDateTime } from './briefing-document';
 import { SignaturePanel, SignatureReport, type SignatureDisplay } from './signature-panel';
 import { canShareReport, exportReport, shareReport } from '@/lib/pdf';
 import {
@@ -3470,8 +3470,8 @@ export default function TBMApp({
               <p className="tbm-doc-meta">
                 기록번호 {current.id.slice(0, 8)} · 버전 {Math.max(1, current.revision || 1)} ·{' '}
                 {current.status === 'completed' && current.completedAt
-                  ? `작성완료 ${reportDateTime(current.completedAt)}`
-                  : `최초 작성 ${reportDateTime(current.createdAt)}`}
+                  ? `작성완료 ${recordDateTime(current.completedAt)}`
+                  : `최초 작성 ${recordDateTime(current.createdAt)}`}
                 {typeof current.endTime === 'string' &&
                   minutesBetween(current.time, current.endTime) !== null &&
                   ` · TBM ${current.time}–${current.endTime} (${minutesBetween(current.time, current.endTime)}분)`}

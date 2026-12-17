@@ -1245,7 +1245,11 @@ test('the printable report has approval cells, a record number, an attendee sign
   const headers = [...report.querySelectorAll('th')].map((node) => node.textContent);
   for (const label of ['작성', '검토', '승인', '번호', '성명', '서명', '위험요인', '통제대책', '조치상태'])
     assert.ok(headers.includes(label), label);
-  assert.match(report.textContent, /기록번호 abcdef12 · 버전 3 · 작성완료/);
+  // completedAt 00:30 UTC is 09:30 in Korea; the document writes dates one way.
+  assert.match(
+    report.textContent,
+    /기록번호 abcdef12 · 버전 3 · 작성완료 2026-09-08 09:30/,
+  );
   assert.match(report.textContent, /참석자 2명/);
   const rows = [...report.querySelectorAll('tbody tr')].map((row) => row.textContent);
   assert.ok(rows.includes('1김안전'));

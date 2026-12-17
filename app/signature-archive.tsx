@@ -89,9 +89,7 @@ export function SignatureArchive({
             ref={report}
             className="tbm-doc tbm-doc-sheet my-3"
           >
-            <p className="mb-3 font-bold text-amber-800">
-              {item.source} · 보관 사본
-            </p>
+            <p className="tbm-doc-draft">{item.source} · 보관 사본</p>
             <BriefingDocument snapshot={batch.snapshot} />
             <SignatureReport
               batch={batch}
