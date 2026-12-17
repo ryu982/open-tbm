@@ -103,12 +103,10 @@ const EMPTY_STATUS: VaultStatus = {
   message: '',
   bytes: 0,
 };
-const inputClass =
-  'w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100';
-const buttonClass =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-50';
-const secondaryClass =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50';
+// 입력란·버튼의 모양은 globals.css의 공용 규칙이 정한다. 여기서는 폭과 역할만 고른다.
+const inputClass = 'w-full';
+const buttonClass = 'action-primary';
+const secondaryClass = 'action-secondary';
 function CodeInput({
   value,
   onChange,
@@ -131,7 +129,7 @@ function CodeInput({
           <InputOTPSlot
             key={index}
             index={index}
-            className="h-12 w-11 text-lg sm:w-12"
+            className="size-11 text-base"
           />
         ))}
       </InputOTPGroup>
@@ -1109,35 +1107,25 @@ export default function SecureTBMApp() {
     });
   const remaining = Math.max(0, Math.ceil((resendAt - clock) / 1000));
   const showAuthPage = !adminOpen && !sessionsOpen && phase !== 'ready';
+  // While the app is on screen its side menu is fixed to the left edge, so the
+  // account bar and the panels above the app move over by the menu's width.
+  const appVisible =
+    phase === 'ready' &&
+    Boolean(repository) &&
+    !adminOpen &&
+    !sessionsOpen &&
+    !privacyMask;
   return (
-    <div
-      className={
-        showAuthPage ? 'auth-page' : 'min-h-dvh bg-slate-100 text-slate-900'
-      }
-    >
-      <header
-        className={
-          showAuthPage
-            ? 'auth-header'
-            : 'border-b border-slate-200 bg-white px-4 py-3'
-        }
-      >
-        <div
-          className={
-            showAuthPage
-              ? 'auth-header-inner'
-              : 'mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3'
-          }
-        >
-          <div
-            className={showAuthPage ? 'auth-brand' : 'flex items-center gap-2'}
-          >
-            <ShieldCheck className="text-emerald-800" size={24} />
+    <div className={appVisible ? 'account-shell has-app' : 'account-shell'}>
+      <header className="account-bar">
+        <div className="account-row account-bar-inner">
+          <div className="account-brand">
+            <ShieldCheck size={20} aria-hidden="true" />
             <strong>TBM 안전기록</strong>
           </div>
           {account && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-sm text-slate-600">
+            <div className="account-actions">
+              <span>
                 {account.email}
                 {offline ? ' · 기기 자료' : ''}
               </span>
@@ -1196,8 +1184,9 @@ export default function SecureTBMApp() {
       {(error || notice) && !loginEmailError && (
         <div
           className={
-            'mx-auto max-w-6xl px-4 py-3 text-sm ' +
-            (error ? 'text-red-800' : 'text-emerald-900')
+            error
+              ? 'account-row account-message is-danger'
+              : 'account-row account-message'
           }
           role={error ? 'alert' : 'status'}
         >
@@ -1217,13 +1206,13 @@ export default function SecureTBMApp() {
       )}
       {phase === 'ready' && repository && (
         <div hidden={adminOpen || sessionsOpen || privacyMask}>
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <output className="block text-sm">
+          <div className="account-row account-status">
+            <output className="block">
               <span
                 className={
                   status.state === 'error' || status.state === 'conflict'
-                    ? 'text-amber-800'
-                    : 'text-slate-600'
+                    ? 'text-warning'
+                    : undefined
                 }
               >
                 {offline
@@ -1234,7 +1223,7 @@ export default function SecureTBMApp() {
                 <span> · 동기화 대기 {status.pending}건</span>
               )}
             </output>
-            <div className="flex flex-wrap gap-2">
+            <div className="account-status-actions">
               {signaturesEnabled&&!offline&&<button className={secondaryClass} onClick={()=>setEmployeesOpen(value=>!value)}>직원 관리</button>}
               {!offline && (
                 <button
@@ -1242,7 +1231,7 @@ export default function SecureTBMApp() {
                   disabled={busy}
                   onClick={() => void refresh()}
                 >
-                  <RefreshCw size={15} />
+                  <RefreshCw size={16} />
                   동기화·새로 불러오기
                 </button>
               )}
@@ -1257,7 +1246,7 @@ export default function SecureTBMApp() {
           {employeesOpen&&signaturesEnabled&&account&&!offline&&<EmployeeManager key={account.id} account={account} onChange={()=>setEmployeeVersion(value=>value+1)}/>}
           {toolsOpen && <SignatureArchive key={String(viewVersion)} repository={repository}/>}
           {toolsOpen && (
-            <section className="mx-auto mb-4 max-w-6xl space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+            <section className="panel account-panel space-y-4">
               <div className="flex flex-wrap gap-2">
                 <button
                   className={secondaryClass}
@@ -1355,7 +1344,7 @@ export default function SecureTBMApp() {
               {libraryCopies.map((copy, index) => (
                 <article
                   key={copy.recordId}
-                  className="rounded-xl border border-amber-200 p-3"
+                  className="item-card"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-semibold">
@@ -1388,17 +1377,17 @@ export default function SecureTBMApp() {
                   </div>
                   <details className="mt-2 text-sm">
                     <summary>사본 내용 확인</summary>
-                    <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all bg-slate-50 p-3">
+                    <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-slate-50 p-3 text-xs break-all whitespace-pre-wrap">
                       {JSON.stringify(copy.state, null, 2)}
                     </pre>
                   </details>
                 </article>
               ))}
               {historyLogs.length > 0 && (
-                <label className="block text-sm">
+                <label className="block text-sm text-slate-700">
                   이력을 볼 기록
                   <select
-                    className={inputClass + ' mt-2'}
+                    className={inputClass + ' mt-1'}
                     defaultValue=""
                     onChange={(event) => void loadHistory(event.target.value)}
                   >
@@ -1416,7 +1405,7 @@ export default function SecureTBMApp() {
               {history.map((item) => (
                 <article
                   key={item.revisionId}
-                  className="rounded-xl border border-slate-200 p-3"
+                  className="item-card"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
@@ -1434,7 +1423,7 @@ export default function SecureTBMApp() {
                   </div>
                   <details className="mt-2 text-sm">
                     <summary>당시 기록 내용</summary>
-                    <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all bg-slate-50 p-3">
+                    <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-slate-50 p-3 text-xs break-all whitespace-pre-wrap">
                       {JSON.stringify(
                         item.log,
                         (key, value) => (key === 'dataUrl' ? undefined : value),
@@ -1471,10 +1460,12 @@ export default function SecureTBMApp() {
             {phase === 'boot' && <LoginStatus />}
             {phase === 'retry' && (
               <div className="space-y-5">
-                <h1 className="text-2xl font-bold">기록을 다시 열어 주세요</h1>
-                <p className="text-sm leading-6 text-slate-600">
-                  연결 상태와 로그인 정보를 확인한 뒤 계속합니다.
-                </p>
+                <div>
+                  <h1 className="page-title">기록을 다시 열어 주세요</h1>
+                  <p className="page-description mt-1">
+                    연결 상태와 로그인 정보를 확인한 뒤 계속합니다.
+                  </p>
+                </div>
                 <button
                   className={buttonClass}
                   disabled={busy}
@@ -1500,23 +1491,23 @@ export default function SecureTBMApp() {
                 }}
               >
                 <div>
-                  <h1 className="text-2xl font-bold">
+                  <h1 className="page-title">
                     {mode === 'registration'
                       ? '사업장 계정 등록 요청'
                       : mode === 'registration_status'
                         ? '신청 상태 확인'
                         : '이메일로 로그인'}
                   </h1>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                  <p className="page-description mt-1">
                     {mode === 'registration'
                       ? '사업장 공용 이메일을 확인한 뒤 운영 관리자에게 이용 승인을 요청합니다.'
                       : '사업장 공용 이메일로 받은 인증번호를 입력하세요.'}
                   </p>
                 </div>
-                <label className="block text-sm font-medium">
+                <label className="block text-sm text-slate-700">
                   이메일
                   <input
-                    className={inputClass + ' mt-2'}
+                    className={inputClass + ' mt-1'}
                     type="email"
                     value={email}
                     onChange={(event) => {
@@ -1531,26 +1522,28 @@ export default function SecureTBMApp() {
                   />
                 </label>
                 {loginEmailError && (
+                  // tests/editor/security-ui.test.mjs pins this class name. Its
+                  // colour is the app's danger red (--color-red-800 in globals.css).
                   <p id="login-email-error" role="alert" className="text-sm text-red-800">
                     {UNREGISTERED_EMAIL_MESSAGE}
                   </p>
                 )}
                 {mode === 'registration' && (
                   <>
-                    <label className="block text-sm font-medium">
+                    <label className="block text-sm text-slate-700">
                       이름
                       <input
-                        className={inputClass + ' mt-2'}
+                        className={inputClass + ' mt-1'}
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                         maxLength={100}
                         required
                       />
                     </label>
-                    <label className="block text-sm font-medium">
+                    <label className="block text-sm text-slate-700">
                       사업장명
                       <input
-                        className={inputClass + ' mt-2'}
+                        className={inputClass + ' mt-1'}
                         value={organization}
                         onChange={(event) =>
                           setOrganization(event.target.value)
@@ -1568,10 +1561,10 @@ export default function SecureTBMApp() {
                 >
                   {busy ? '요청 중…' : '인증번호 받기'}
                 </button>
-                <div className="flex flex-wrap gap-4 text-sm">
+                <div className="flex flex-wrap gap-x-4">
                   <button
                     type="button"
-                    className="underline"
+                    className="text-action min-h-11"
                     onClick={() => {
                       setMode(
                         mode === 'registration' ? 'login' : 'registration',
@@ -1585,7 +1578,7 @@ export default function SecureTBMApp() {
                   </button>
                   <button
                     type="button"
-                    className="underline"
+                    className="text-action min-h-11"
                     onClick={() => {
                       setMode('registration_status');
                       setError('');
@@ -1598,8 +1591,10 @@ export default function SecureTBMApp() {
             )}
             {phase === 'otp' && (
               <form className="space-y-5" onSubmit={verifyOtp}>
-                <h1 className="text-2xl font-bold">인증번호 입력</h1>
-                <p className="break-all text-sm text-slate-600">{email}</p>
+                <div>
+                  <h1 className="page-title">인증번호 입력</h1>
+                  <p className="page-description mt-1 break-all">{email}</p>
+                </div>
                 <CodeInput value={code} onChange={setCode} />
                 <p className="text-sm text-slate-600">
                   발급 후 5분 동안 사용할 수 있습니다. 재발송하면 이전 번호는
@@ -1614,7 +1609,7 @@ export default function SecureTBMApp() {
                 </button>
                 <div className="flex justify-between">
                   <button
-                    className="min-h-11 text-sm underline"
+                    className="text-action min-h-11"
                     type="button"
                     onClick={() => {
                       setCode('');
@@ -1624,7 +1619,7 @@ export default function SecureTBMApp() {
                     이메일 다시 입력
                   </button>
                   <button
-                    className="min-h-11 text-sm underline disabled:text-slate-400"
+                    className="text-action min-h-11"
                     type="button"
                     disabled={busy || remaining > 0}
                     onClick={() => void requestOtp()}
@@ -1636,17 +1631,19 @@ export default function SecureTBMApp() {
             )}
             {phase === 'pending' && (
               <div className="space-y-5">
-                <h1 className="text-2xl font-bold">
-                  {pendingStatus === 'active' || pendingStatus === 'approved'
-                    ? '등록이 승인되었습니다'
-                    : pendingStatus === 'rejected'
-                      ? '등록 요청이 승인되지 않았습니다'
-                      : '관리자 승인 대기 중'}
-                </h1>
-                <p className="text-sm leading-6 text-slate-600">
-                  이메일 확인을 마쳤습니다. 관리자가 등록을 승인하면 해당
-                  이메일로 로그인할 수 있습니다.
-                </p>
+                <div>
+                  <h1 className="page-title">
+                    {pendingStatus === 'active' || pendingStatus === 'approved'
+                      ? '등록이 승인되었습니다'
+                      : pendingStatus === 'rejected'
+                        ? '등록 요청이 승인되지 않았습니다'
+                        : '관리자 승인 대기 중'}
+                  </h1>
+                  <p className="page-description mt-1">
+                    이메일 확인을 마쳤습니다. 관리자가 등록을 승인하면 해당
+                    이메일로 로그인할 수 있습니다.
+                  </p>
+                </div>
                 <button
                   className={buttonClass}
                   onClick={() => {
@@ -1661,11 +1658,10 @@ export default function SecureTBMApp() {
             {phase === 'locked' && (
               <form className="space-y-5" onSubmit={unlock}>
                 <div>
-                  <LockKeyhole className="mb-3 text-emerald-800" />
-                  <h1 className="text-2xl font-bold">
+                  <h1 className="page-title">
                     {offline ? '보관함 잠금 해제' : '기존 기록 한 번 확인'}
                   </h1>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                  <p className="page-description mt-1">
                     {offline
                       ? '기존 복구코드 또는 기기 잠금 암호로 기록을 여세요.'
                       : '기존 잠금 암호 또는 복구코드를 한 번 입력하면 전환을 마칩니다. 이후에는 이메일 인증번호만 사용합니다.'}
@@ -1673,10 +1669,10 @@ export default function SecureTBMApp() {
                 </div>
                 {(useRecovery || !hasDevice) && (
                   <>
-                    <label className="block text-sm">
+                    <label className="block text-sm text-slate-700">
                       복구코드
                       <textarea
-                        className={inputClass + ' mt-2 font-mono'}
+                        className={inputClass + ' mt-1 font-mono'}
                         autoComplete="off"
                         spellCheck={false}
                         value={recoveryInput}
@@ -1697,10 +1693,10 @@ export default function SecureTBMApp() {
                   </>
                 )}
                 {!useRecovery && hasDevice && (
-                  <label className="block text-sm">
+                  <label className="block text-sm text-slate-700">
                     기기 잠금 암호
                     <input
-                      className={inputClass + ' mt-2'}
+                      className={inputClass + ' mt-1'}
                       type="password"
                       autoComplete="current-password"
                       value={passphrase}
@@ -1722,7 +1718,7 @@ export default function SecureTBMApp() {
                 </button>
                 {hasDevice && (
                   <button
-                    className="min-h-11 text-sm underline"
+                    className="text-action min-h-11"
                     type="button"
                     onClick={() => {
                       setUseRecovery((v) => !v);
@@ -1738,11 +1734,13 @@ export default function SecureTBMApp() {
             )}
             {phase === 'backup' && (
               <form className="space-y-5" onSubmit={openBackup}>
-                <h1 className="text-2xl font-bold">독립 백업 열기</h1>
-                <p className="text-sm leading-6 text-slate-600">
-                  계정 서버 연결 없이 이 기기에서만 복원합니다. 백업 파일에
-                  대응하는 복구코드를 입력하세요.
-                </p>
+                <div>
+                  <h1 className="page-title">독립 백업 열기</h1>
+                  <p className="page-description mt-1">
+                    계정 서버 연결 없이 이 기기에서만 복원합니다. 백업 파일에
+                    대응하는 복구코드를 입력하세요.
+                  </p>
+                </div>
                 <textarea
                   className={inputClass + ' font-mono'}
                   value={recoveryInput}
@@ -1763,7 +1761,7 @@ export default function SecureTBMApp() {
                 이전 버전 자료 복구
               </summary>
               <button
-                className="min-h-11 underline"
+                className="text-action"
                 disabled={busy}
                 onClick={() => void openLocal()}
               >
@@ -1771,7 +1769,7 @@ export default function SecureTBMApp() {
               </button>
               <button
                 type="button"
-                className="min-h-11 py-3 underline"
+                className="text-action"
                 disabled={busy}
                 onClick={() => standaloneBackupRef.current?.click()}
               >
@@ -1795,20 +1793,19 @@ export default function SecureTBMApp() {
         <DialogContent
           showCloseButton={false}
           initialFocus={privacyInputRef}
-          className="inset-0 left-0 top-0 z-[10000] h-dvh w-screen max-w-none translate-x-0 translate-y-0 place-content-center rounded-none bg-slate-100 p-6 ring-0 sm:max-w-none"
+          className="lock-screen inset-0 top-0 left-0 z-[10000] h-dvh w-screen max-w-none translate-x-0 translate-y-0 place-content-center rounded-none ring-0 sm:max-w-none"
         >
           <form
-            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-6 shadow-sm"
+            className="panel w-full max-w-md space-y-5"
             onSubmit={(event) => void resumePrivateEditor(event)}
           >
-            <LockKeyhole className="text-emerald-800" />
-            <DialogTitle className="text-2xl font-bold">
-              화면이 잠겼습니다
-            </DialogTitle>
-            <DialogDescription>
-              저장 중이거나 아직 저장하지 않은 입력이 남아 있습니다. 본인 확인을
-              마친 뒤 이어서 저장할 수 있습니다.
-            </DialogDescription>
+            <div>
+              <DialogTitle className="page-title">화면이 잠겼습니다</DialogTitle>
+              <DialogDescription className="mt-1">
+                저장 중이거나 아직 저장하지 않은 입력이 남아 있습니다. 본인
+                확인을 마친 뒤 이어서 저장할 수 있습니다.
+              </DialogDescription>
+            </div>
             {managed && privacyNeedsOtp && (
               <>
                 <p className="break-all text-sm">{account?.email}</p>
@@ -1827,7 +1824,7 @@ export default function SecureTBMApp() {
               </>
             )}
             {(!managed || (privacyNeedsOtp && privacyRequestId)) && (
-              <label className="block text-sm">
+              <label className="block text-sm text-slate-700">
                 {managed
                   ? '이메일 인증번호'
                   : hasDevice
@@ -1835,7 +1832,7 @@ export default function SecureTBMApp() {
                     : '복구코드'}
                 <input
                   ref={privacyInputRef}
-                  className={inputClass + ' mt-2'}
+                  className={inputClass + ' mt-1'}
                   type={managed ? 'text' : 'password'}
                   autoComplete={managed ? 'one-time-code' : 'off'}
                   inputMode={managed ? 'numeric' : undefined}
@@ -1847,7 +1844,7 @@ export default function SecureTBMApp() {
               </label>
             )}
             {privacyError && (
-              <p role="alert" className="text-sm text-red-800">
+              <p role="alert" className="text-sm text-destructive">
                 {privacyError}
               </p>
             )}
@@ -1876,10 +1873,10 @@ function DevicePassword(props: {
 }) {
   return (
     <>
-      <label className="block text-sm font-medium">
+      <label className="block text-sm text-slate-700">
         이 기기의 잠금 암호
         <input
-          className={inputClass + ' mt-2'}
+          className={inputClass + ' mt-1'}
           type="password"
           minLength={12}
           maxLength={256}
@@ -1888,14 +1885,14 @@ function DevicePassword(props: {
           onChange={(event) => props.setValue(event.target.value)}
           required
         />
-        <span className="mt-1 block text-sm font-normal text-slate-500">
+        <span className="mt-1 block text-xs text-slate-500">
           12자 이상. 로그인용 비밀번호가 아니며 서버로 전송되지 않습니다.
         </span>
       </label>
-      <label className="block text-sm font-medium">
+      <label className="block text-sm text-slate-700">
         기기 잠금 암호 확인
         <input
-          className={inputClass + ' mt-2'}
+          className={inputClass + ' mt-1'}
           type="password"
           minLength={12}
           maxLength={256}
@@ -1968,29 +1965,28 @@ function AdminPanel({
     }
   };
   return (
-    <section className="mx-auto max-w-5xl space-y-6 p-4 py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">사업장 계정 관리</h1>
+    <section className="account-row account-page">
+      <div className="page-heading">
+        <div>
+          <h1>사업장 계정 관리</h1>
+          <p className="page-description">
+            사업장 공용 계정의 서비스 이용을 승인·정지합니다. 기록 내용과
+            복구코드는 관리자에게 제공되지 않습니다. 사업장마다 하나의 공용
+            계정과 보관함을 사용합니다.
+          </p>
+        </div>
         <button className={secondaryClass} onClick={onClose}>
           닫기
         </button>
       </div>
-      <p className="text-sm text-slate-600">
-        사업장 공용 계정의 서비스 이용을 승인·정지합니다. 기록 내용과 복구코드는
-        관리자에게 제공되지 않습니다. 사업장마다 하나의 공용 계정과 보관함을
-        사용합니다.
-      </p>
       {error && (
-        <p
-          className="rounded-xl bg-red-50 p-3 text-sm text-red-800"
-          role="alert"
-        >
+        <p className="app-alert is-danger" role="alert">
           {error}
         </p>
       )}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+      <div className="panel space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm">
+          <span className="text-sm text-slate-700">
             {reauthenticated
               ? '관리 작업을 위한 이메일 확인을 완료했습니다.'
               : '계정 목록 조회와 승인·정지 전에 관리자 이메일을 다시 확인합니다.'}
@@ -2038,8 +2034,8 @@ function AdminPanel({
       </div>
       {reauthenticated && (
         <>
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-lg font-bold">사업장 관리</h2>
+          <div className="panel space-y-4">
+            <h2 className="section-title">사업장 관리</h2>
             {account.role === 'admin' && (
               <form
                 className="flex flex-wrap items-end gap-3"
@@ -2056,7 +2052,7 @@ function AdminPanel({
                   });
                 }}
               >
-                <label className="min-w-0 flex-1 text-sm font-medium">
+                <label className="min-w-48 flex-1 text-sm text-slate-700">
                   사업장명
                   <input
                     aria-label="새 사업장 이름"
@@ -2067,7 +2063,7 @@ function AdminPanel({
                     required
                   />
                 </label>
-                <label className="min-w-0 flex-1 text-sm font-medium">
+                <label className="min-w-48 flex-1 text-sm text-slate-700">
                   공용 계정 이메일 (선택)
                   <input
                     aria-label="새 사업장 이메일"
@@ -2091,19 +2087,19 @@ function AdminPanel({
               이메일을 비워 두면 사업장만 생성됩니다.
             </p>
             {workplaces.map((site) => (
-              <div key={site.id} className="border-t border-slate-100 pt-3">
-                <strong>{site.name}</strong>
+              <div key={site.id} className="border-t border-slate-200 pt-4">
+                <strong className="text-sm">{site.name}</strong>
                 {site.email && (
-                  <p className="mt-1 break-all text-sm text-slate-600">{site.email}</p>
+                  <p className="text-xs break-all text-slate-500">{site.email}</p>
                 )}
               </div>
             ))}
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-bold">등록 요청</h2>
+          <div className="panel">
+            <h2 className="section-title mb-1">등록 요청</h2>
             {requests.filter((r) => r.status === 'pending_approval').length ===
               0 && (
-              <p className="text-sm text-slate-500">
+              <p className="mt-2 text-sm text-slate-500">
                 대기 중인 요청이 없습니다.
               </p>
             )}
@@ -2112,11 +2108,11 @@ function AdminPanel({
               .map((item) => (
                 <article
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 py-4 last:border-0"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 py-3 last:border-0 last:pb-0"
                 >
                   <div>
-                    <p className="break-all font-semibold">{item.email}</p>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm font-semibold break-all">{item.email}</p>
+                    <p className="text-xs text-slate-500">
                       {item.name}{' '}
                       {item.organization ? '· ' + item.organization : ''}
                       {' · ' +
@@ -2128,7 +2124,6 @@ function AdminPanel({
                     {!item.workplaceId && (
                       <select
                         aria-label={item.email + ' 신청 사업장 지정'}
-                        className={secondaryClass}
                         value={assignments[item.id] ?? ''}
                         disabled={busy}
                         onChange={(event) =>
@@ -2150,7 +2145,7 @@ function AdminPanel({
                       <button
                         key={decision}
                         className={
-                          decision === 'approved' ? buttonClass : secondaryClass
+                          decision === 'approved' ? secondaryClass + ' is-accent' : secondaryClass
                         }
                         disabled={
                           busy ||
@@ -2185,16 +2180,16 @@ function AdminPanel({
                 </article>
               ))}
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-bold">사업장 계정 목록</h2>
+          <div className="panel">
+            <h2 className="section-title mb-1">사업장 계정 목록</h2>
             {users.map((user) => (
               <article
                 key={user.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 py-4 last:border-0"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 py-3 last:border-0 last:pb-0"
               >
                 <div>
-                  <p className="break-all font-semibold">{user.email}</p>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm font-semibold break-all">{user.email}</p>
+                  <p className="text-xs text-slate-500">
                     {user.role === 'admin' ? '운영 관리자' : '사업장 공용 계정'}{' '}
                     · {user.status === 'active' ? '이용 중' : '정지'}
                     {' · ' +
@@ -2207,7 +2202,6 @@ function AdminPanel({
                     {!user.workplaceId && (
                       <select
                         aria-label={user.email + ' 사업장 지정'}
-                        className={secondaryClass}
                         value={assignments[user.id] ?? ''}
                         disabled={busy}
                         onChange={(event) =>
@@ -2339,53 +2333,54 @@ function SessionsPanel({
   };
   const format = (value: string) => new Date(value).toLocaleString('ko-KR');
   return (
-    <section className="mx-auto max-w-4xl space-y-5 p-4 py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">로그인 기기</h1>
+    <section className="account-row account-page">
+      <div className="page-heading">
+        <div>
+          <h1>로그인 기기</h1>
+          <p className="page-description">
+            기기별 로그인 세션을 종료합니다. 로그인을 종료하면 서버 접근이
+            차단되며, 해당 기기에 이미 저장된 자료는 기기 잠금 암호로 계속 열 수
+            있습니다.
+          </p>
+        </div>
         <button className={secondaryClass} onClick={onClose}>
           닫기
         </button>
       </div>
-      <p className="text-sm leading-6 text-slate-600">
-        기기별 로그인 세션을 종료합니다. 로그인을 종료하면 서버 접근이 차단되며,
-        해당 기기에 이미 저장된 자료는 기기 잠금 암호로 계속 열 수 있습니다.
-      </p>
       {error && (
-        <p
-          role="alert"
-          className="rounded-xl bg-red-50 p-3 text-sm text-red-800"
-        >
+        <p role="alert" className="app-alert is-danger">
           {error}
         </p>
       )}
-      <div className="space-y-3">
-        {sessions.map((session) => (
-          <article
-            key={session.id}
-            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5"
-          >
-            <div>
-              <strong>{session.current ? '현재 로그인' : '다른 로그인'}</strong>
-              <p className="mt-1 text-sm text-slate-600">
-                시작 {format(session.createdAt)} · 최근 사용{' '}
-                {format(session.lastSeenAt)}
-              </p>
-              <p className="text-sm text-slate-500">
-                {session.revokedAt
-                  ? '종료됨'
-                  : '만료 ' + format(session.expiresAt)}
-              </p>
-            </div>
-            <button
-              className={secondaryClass}
-              disabled={busy || Boolean(session.revokedAt)}
-              onClick={() => void revoke(session)}
-            >
-              로그인 종료
-            </button>
-          </article>
-        ))}
-      </div>
+      {sessions.length > 0 && (
+        <div className="panel row-list">
+          {sessions.map((session) => (
+            <article key={session.id}>
+              <div>
+                <strong className="text-sm">
+                  {session.current ? '현재 로그인' : '다른 로그인'}
+                </strong>
+                <p className="text-xs text-slate-500">
+                  시작 {format(session.createdAt)} · 최근 사용{' '}
+                  {format(session.lastSeenAt)}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {session.revokedAt
+                    ? '종료됨'
+                    : '만료 ' + format(session.expiresAt)}
+                </p>
+              </div>
+              <button
+                className={secondaryClass}
+                disabled={busy || Boolean(session.revokedAt)}
+                onClick={() => void revoke(session)}
+              >
+                로그인 종료
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

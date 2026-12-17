@@ -13,7 +13,7 @@ import {
 } from '@/lib/signatures';
 import type { TBMLog } from '@/lib/storage';
 import type { TBMStoragePort } from '@/lib/vault/port';
-import { BriefingDocument } from './briefing-document';
+import { BriefingDocument, recordDateTime } from './briefing-document';
 
 export function SignatureReport({
   batch,
@@ -30,7 +30,7 @@ export function SignatureReport({
       <p className="tbm-doc-note">
         확인 {batch.members.filter((m) => m.confirmedAt).length}명 · 요청{' '}
         {batch.members.length}건 · {stale ? '마지막 동기화' : '조회'}{' '}
-        {signatureDate(checkedAt)} (한국 시간)
+        {recordDateTime(checkedAt, true)} (한국 시간)
       </p>
       <p className="tbm-doc-note break-all">
         확인 버전: {batch.revisionId} · 내용 해시: {batch.snapshotHash}
@@ -40,7 +40,7 @@ export function SignatureReport({
         포함할 수 있으며 참여 확인과 구분합니다.
       </p>
       {stale && (
-        <p className="text-sm text-amber-700">
+        <p className="tbm-doc-note is-warn">
           최신 확인 상태를 읽지 못했습니다. 아래는 마지막 저장 자료입니다.
         </p>
       )}
@@ -57,20 +57,22 @@ export function SignatureReport({
           </p>
           <p>
             최초 발송 접수:{' '}
-            {signatureDate(
+            {recordDateTime(
               member.attempts.find((a) => a.sentAt)?.sentAt ?? null,
+              true,
             )}
           </p>
           {member.attempts.filter((a) => a.sentAt).length > 1 && (
             <p>
               최근 발송 접수:{' '}
-              {signatureDate(
+              {recordDateTime(
                 member.attempts.filter((a) => a.sentAt).at(-1)?.sentAt ?? null,
+                true,
               )}
             </p>
           )}
-          <p>최초 내용 표시: {signatureDate(member.viewedAt)} (참고)</p>
-          <p>참여 확인·서명: {signatureDate(member.confirmedAt)}</p>
+          <p>최초 내용 표시: {recordDateTime(member.viewedAt, true)} (참고)</p>
+          <p>참여 확인·서명: {recordDateTime(member.confirmedAt, true)}</p>
           <p>
             상태:{' '}
             {member.confirmedAt
@@ -89,13 +91,13 @@ export function SignatureReport({
               alt={`${member.name}의 직접 서명`}
             />
           )}
-          <p className="mt-1 text-xs text-slate-600">{member.statement}</p>
-          <div className="mt-2 text-xs text-slate-600">
+          <p className="tbm-doc-note">{member.statement}</p>
+          <div className="tbm-doc-note">
             {member.attempts.map((a, i) => (
               <p key={a.id}>
-                {i + 1}차 요청 {signatureDate(a.requestedAt)} ·{' '}
+                {i + 1}차 요청 {recordDateTime(a.requestedAt, true)} ·{' '}
                 {deliveryState(a.state)}
-                {a.sentAt ? ` ${signatureDate(a.sentAt)}` : ''}
+                {a.sentAt ? ` ${recordDateTime(a.sentAt, true)}` : ''}
                 {a.errorCode ? ` (${a.errorCode})` : ''}
               </p>
             ))}
@@ -240,14 +242,14 @@ export function SignaturePanel({
   };
   const batch = data?.batches.find((b) => b.revisionId === revision);
   return (
-    <section className="my-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-      <h3 className="font-bold">참여 확인 요청</h3>
-      <p className="my-2 text-sm">
+    <section className="item-card my-4">
+      <h3 className="section-title">참여 확인 요청</h3>
+      <p className="page-description mt-1">
         등록 직원 중 선택한 참석자 {log.employeeIds?.length ?? 0}명에게 요청합니다.
         이메일이 있는 직원은 본인 전용 링크로 7일 동안 확인할 수 있고, 이메일이
         없는 직원은 요청 후 &lsquo;현장 서명&rsquo;으로 이 기기에서 서명받습니다.
       </p>
-      <ul className="mb-3 space-y-1 text-sm">
+      <ul className="mt-3 space-y-1 text-sm text-slate-700">
         {employees
           .filter((employee) => log.employeeIds?.includes(employee.id))
           .map((employee) => (
@@ -257,9 +259,9 @@ export function SignaturePanel({
             </li>
           ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button
-          className="action-primary"
+          className="action-secondary is-accent"
           disabled={
             busy ||
             disabled ||
@@ -306,11 +308,11 @@ export function SignaturePanel({
           서명 상태 새로고침
         </button>
       </div>
-      {message && <output className="my-2 block text-sm">{message}</output>}
+      {message && <output className="mt-3 block text-sm text-slate-700">{message}</output>}
       {batch?.members.map((member) => (
         <div
           key={member.id}
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-200 pt-3 text-sm"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-sm text-slate-700"
         >
           <span>
             {member.name} ·{' '}
@@ -391,7 +393,7 @@ export function SignaturePanel({
         >
           <DialogContent
             showCloseButton={false}
-            className="top-0 left-0 block h-dvh max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-slate-50 p-0 sm:max-w-none"
+            className="onsite-screen top-0 left-0 block h-dvh max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none ring-0 sm:max-w-none"
           >
             <DialogTitle className="sr-only">{onsite.name} 현장 서명</DialogTitle>
             <ParticipationPage
@@ -407,11 +409,11 @@ export function SignaturePanel({
       {data?.batches
         .filter((b) => b.revisionId !== revision)
         .map((old) => (
-          <details key={old.id} className="mt-3">
-            <summary className="min-h-11 text-sm">
+          <details key={old.id} className="mt-3 border-t border-slate-200">
+            <summary className="py-3 text-sm text-slate-700">
               이전 발송본과 서명 보기 · {signatureDate(old.createdAt)}
             </summary>
-            <div className="rounded-lg bg-white p-3">
+            <div className="tbm-doc tbm-doc-sheet">
               <BriefingDocument snapshot={old.snapshot} />
               <SignatureReport batch={old} checkedAt={data.checkedAt} />
             </div>

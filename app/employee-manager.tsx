@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, type Account } from '@/lib/vault/api';
 import type { Employee } from '@/lib/signatures';
 
-const inputClass = 'w-full rounded-lg border border-slate-300 p-3 text-base';
+const inputClass = 'mt-1 w-full';
 
 /** Parses pasted spreadsheet rows or CSV: name first, optional email second. */
 export function parseEmployeeRows(text: string) {
@@ -120,9 +120,9 @@ export function EmployeeManager({
     }
   };
   return (
-    <section className="mx-auto my-4 max-w-6xl rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="text-lg font-bold">직원 관리</h2>
-      <p className="my-2 text-sm text-slate-600">
+    <section className="panel account-panel">
+      <h2 className="section-title">직원 관리</h2>
+      <p className="page-description mt-1">
         이 사업장의 TBM 참여 확인을 받을 직원을 등록합니다. 이메일이 없는
         직원은 비워 두고 현장 서명으로 확인받습니다.
       </p>
@@ -133,7 +133,7 @@ export function EmployeeManager({
         }}
         className="my-4 flex flex-wrap items-end gap-3"
       >
-        <label className="min-w-40 flex-1">
+        <label className="min-w-40 flex-1 text-sm text-slate-700">
           직원명
           <input
             required
@@ -143,7 +143,7 @@ export function EmployeeManager({
             onChange={(e) => setName(e.target.value)}
           />
         </label>
-        <label className="min-w-48 flex-1">
+        <label className="min-w-48 flex-1 text-sm text-slate-700">
           이메일 <span className="text-slate-500">(선택)</span>
           <input
             type="email"
@@ -171,15 +171,15 @@ export function EmployeeManager({
         )}
       </form>
       {error && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="app-alert is-danger">
           {error}
         </p>
       )}
-      <details className="my-4 rounded-xl border border-slate-200 p-3">
-        <summary className="min-h-11 cursor-pointer font-semibold">
+      <details className="my-4 rounded-lg border border-slate-200 px-4 py-3">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-700">
           여러 명 한 번에 등록
         </summary>
-        <p className="my-2 text-sm text-slate-600">
+        <p className="mt-3 mb-2 text-sm text-slate-600">
           엑셀에서 &lsquo;이름, 이메일&rsquo; 두 열을 복사해 붙여 넣거나 CSV 파일을
           불러오세요. 한 줄에 한 명이며 이메일은 비워도 됩니다. 문제가 있는 줄이
           하나라도 있으면 아무도 등록하지 않고 그 줄을 알려 드립니다.
@@ -188,7 +188,7 @@ export function EmployeeManager({
           type="file"
           accept=".csv,.txt,text/csv,text/plain"
           aria-label="직원 CSV 파일"
-          className="mb-2 block text-sm"
+          className="mb-2 block text-sm text-slate-700"
           onChange={async (event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
@@ -208,7 +208,7 @@ export function EmployeeManager({
           }}
         />
         {tooMany && (
-          <p role="alert" className="mt-2 text-sm text-red-700">
+          <p role="alert" className="mt-2 text-sm text-destructive">
             한 번에 500명까지 등록할 수 있습니다. 나눠서 등록해 주세요.
           </p>
         )}
@@ -219,7 +219,7 @@ export function EmployeeManager({
           </p>
         )}
         {bulkErrors.length > 0 && (
-          <ul role="alert" className="mt-2 list-disc pl-5 text-sm text-red-700">
+          <ul role="alert" className="mt-2 list-disc pl-5 text-sm text-destructive">
             {bulkErrors.map((item) => (
               <li key={`${item.row}-${item.message}`}>
                 {item.row ? `${item.row}행 (${bulkRows[item.row - 1]?.name || '이름 없음'}): ` : ''}
@@ -228,24 +228,22 @@ export function EmployeeManager({
             ))}
           </ul>
         )}
-        {bulkNotice && <output className="mt-2 block text-sm">{bulkNotice}</output>}
+        {bulkNotice && <output className="mt-2 block text-sm text-slate-700">{bulkNotice}</output>}
         <button
           type="button"
-          className="action-primary mt-2"
+          className="action-secondary mt-3"
           disabled={busy || !bulkRows.length || tooMany}
           onClick={() => void importRows()}
         >
           {bulkRows.length ? `${bulkRows.length}명 등록` : '일괄 등록'}
         </button>
       </details>
-      <ul className="divide-y divide-slate-200">
+      <ul className="row-list">
         {employees.map((employee) => (
-          <li
-            key={employee.id}
-            className="flex flex-wrap items-center justify-between gap-3 py-3"
-          >
-            <span className="break-all">
-              <strong>{employee.name}</strong> · {employee.email || '이메일 없음'}{' '}
+          <li key={employee.id}>
+            <span className="text-sm break-all text-slate-600">
+              <strong className="text-slate-900">{employee.name}</strong> ·{' '}
+              {employee.email || '이메일 없음'}{' '}
               {!employee.active && '· 비활성'}
             </span>
             <span className="flex gap-2">
@@ -294,13 +292,13 @@ export function EmployeePicker({
   const allSelected =
     activeEmployees.length > 0 && selectedCount === activeEmployees.length;
   return (
-    <fieldset className="my-3 rounded-xl border border-slate-200 p-3">
-      <legend className="px-2 text-sm font-semibold">
+    <fieldset className="mt-5 rounded-lg border border-slate-200 px-4 pb-3">
+      <legend className="px-2 text-sm font-semibold text-slate-900">
         등록 직원에서 참석자 선택
       </legend>
       {activeEmployees.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
             <input
               type="checkbox"
               checked={allSelected}
@@ -324,7 +322,7 @@ export function EmployeePicker({
           <span className="text-sm text-slate-600" aria-live="polite">
             활성 직원 {activeEmployees.length}명 중 {selectedCount}명 선택
           </span>
-          <p className="w-full text-sm text-slate-600">
+          <p className="w-full text-xs text-slate-500">
             선택한 직원은 이 일지의 참석자에 바로 추가됩니다. 전체 선택을 다시
             누르면 모두 해제됩니다.
           </p>

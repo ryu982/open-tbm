@@ -17,6 +17,34 @@ function dateLabel(date: string, time: string) {
   return [date, weekday, time].filter(Boolean).join(' ');
 }
 
+const seoulClock = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** "2026-11-24 08:14" in Korean time: the one date and time format used
+ * inside the document, so it reads the same as the dates the record holds.
+ * A missing or unreadable time is shown as a dash. */
+export function recordDateTime(
+  value: number | string | null | undefined,
+  seconds = false,
+) {
+  const date = value == null || value === '' ? null : new Date(value);
+  if (!date || Number.isNaN(date.getTime())) return '—';
+  const part: Record<string, string> = {};
+  for (const { type, value: text } of seoulClock.formatToParts(date)) part[type] = text;
+  const clock = seconds
+    ? `${part.hour}:${part.minute}:${part.second}`
+    : `${part.hour}:${part.minute}`;
+  return `${part.year}-${part.month}-${part.day} ${clock}`;
+}
+
 const levelTone = (level: Hazard['level']) =>
   level === '높음' ? 'warn' : level === '중간' ? 'mid' : undefined;
 
@@ -247,7 +275,7 @@ export function BriefingDocument({
         );
       })}
       <h3 className="tbm-doc-h">사진</h3>
-      {!snapshot.photos.length && <p>보고서에 포함한 사진이 없습니다.</p>}
+      {!snapshot.photos.length && <p>보고서에 포함한 사진이 없습니다</p>}
       {snapshot.photos.length > 0 && (
         <div className="tbm-doc-photos">
           {snapshot.photos.map((photo, i) => (

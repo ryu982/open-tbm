@@ -32,24 +32,21 @@ export function DomainMoveNotice({
   return (
     <section
       aria-label="주소 변경 안내"
-      className="mx-auto max-w-6xl px-4 pt-3"
+      className="account-row pt-4"
     >
-      <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-        <p className="font-semibold">
+      <div className="app-alert">
+        <p className="font-semibold text-warning">
           TBM 안전기록 주소가 {host}로 바뀝니다
         </p>
         <output className="mt-1 block">{MESSAGES[readiness](pending)}</output>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           {safe ? (
-            <a
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-400 bg-amber-100 px-3 py-1.5 font-semibold text-amber-950"
-              href={target + '/'}
-            >
+            <a className="action-secondary" href={target + '/'}>
               {host}로 이동
-              <ArrowRight size={15} />
+              <ArrowRight size={16} aria-hidden="true" />
             </a>
           ) : (
-            <a className="text-amber-900 underline" href={target + '/'}>
+            <a className="text-action" href={target + '/'}>
               저장을 마치지 않고 이동(보내지 않은 기록은 이 주소에만 남습니다)
             </a>
           )}

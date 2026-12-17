@@ -21,15 +21,15 @@ export function SignatureArchive({
   const item = items?.[selected],
     batch = item?.evidence.batches[0];
   return (
-    <section className="mx-auto mb-4 max-w-6xl rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="font-bold">보관된 참여 확인 자료</h2>
-      <p className="my-2 text-sm text-slate-600">
+    <section className="panel account-panel">
+      <h2 className="section-title">보관된 참여 확인 자료</h2>
+      <p className="page-description mt-1">
         가져온 백업과 마지막으로 조회한 자료입니다. 과거 발송본과 서명을
         확인하고 PDF로 저장할 수 있습니다. 현재 서버의 확인 상태를 변경하지
         않습니다.
       </p>
       <button
-        className="action-secondary"
+        className="action-secondary mt-4"
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -62,13 +62,13 @@ export function SignatureArchive({
         보관 자료 불러오기
       </button>
       {items?.length === 0 && (
-        <p className="my-2 text-sm">보관된 참여 확인 자료가 없습니다.</p>
+        <p className="mt-3 text-sm text-slate-500">보관된 참여 확인 자료가 없습니다.</p>
       )}
       {!!items?.length && (
-        <label className="my-3 block text-sm">
+        <label className="mt-4 block text-sm text-slate-700">
           확인할 발송본
           <select
-            className="mt-1 w-full rounded-lg border border-slate-300 p-3"
+            className="mt-1 w-full"
             value={selected}
             onChange={(event) => setSelected(Number(event.target.value))}
           >
@@ -87,11 +87,9 @@ export function SignatureArchive({
         <>
           <div
             ref={report}
-            className="tbm-doc tbm-doc-sheet my-3"
+            className="tbm-doc tbm-doc-sheet my-4"
           >
-            <p className="mb-3 font-bold text-amber-800">
-              {item.source} · 보관 사본
-            </p>
+            <p className="tbm-doc-draft">{item.source} · 보관 사본</p>
             <BriefingDocument snapshot={batch.snapshot} />
             <SignatureReport
               batch={batch}
@@ -130,7 +128,7 @@ export function SignatureArchive({
         </>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-3 text-sm text-destructive">
           {error}
         </p>
       )}
