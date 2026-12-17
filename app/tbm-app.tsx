@@ -19,7 +19,6 @@ import {
   Check,
   CheckCheck,
   ChevronRight,
-  ClipboardCheck,
   ClipboardList,
   Copy,
   FilePenLine,
@@ -30,7 +29,6 @@ import {
   Settings2,
   ShieldCheck,
   Trash2,
-  Users,
 } from 'lucide-react';
 import {
   completeLog,
@@ -2319,13 +2317,12 @@ export default function TBMApp({
       <section className="dashboard">
         <div className="page-heading">
           <div>
-            <p className="eyebrow">WORKSPACE</p>
             <h1>안전 기록 대시보드</h1>
             <p className="page-description">
               오늘의 안전을 확인하고, 현장의 기록을 이어가세요.
             </p>
             {quotaRatio >= 0.8 && (
-              <p className={`mt-2 text-sm font-semibold ${quotaRatio >= 0.95 ? 'text-red-700' : 'text-amber-800'}`}>
+              <p className={`quota-warning${quotaRatio >= 0.95 ? ' is-critical' : ''}`}>
                 서버 저장공간을 {Math.round(quotaRatio * 100)}% 사용했습니다.
                 {quotaRatio >= 0.95
                   ? ' 곧 동기화가 멈춥니다. 관리자에게 용량 조정을 요청해 주세요.'
@@ -2338,36 +2335,26 @@ export default function TBMApp({
             onClick={() => begin()}
             className="action-primary"
           >
-            <Plus size={19} aria-hidden="true" /> 새 TBM 기록
+            <Plus size={16} aria-hidden="true" /> 새 TBM 기록
           </button>
         </div>
         <div className="stats-grid" aria-label="기록 현황">
           {[
-            {
-              label: '전체 기록',
-              filter: 'all' as const,
-              count: logs.length,
-              Icon: ClipboardList,
-              tone: 'neutral',
-            },
+            { label: '전체 기록', filter: 'all' as const, count: logs.length },
             {
               label: '작성 중',
               filter: 'draft' as const,
               count: logs.length - completedCount,
-              Icon: FilePenLine,
-              tone: 'amber',
             },
             {
               label: '작성완료',
               filter: 'completed' as const,
               count: completedCount,
-              Icon: ClipboardCheck,
-              tone: 'teal',
             },
-          ].map(({ label, filter, count, Icon, tone }) => (
+          ].map(({ label, filter, count }) => (
             <button
               type="button"
-              className={`stat-card ${tone}`}
+              className="stat-card"
               key={label}
               aria-pressed={recordFilter === filter}
               aria-controls="dashboard-records"
@@ -2376,14 +2363,11 @@ export default function TBMApp({
                 setRecordLimit(RECORD_PAGE);
               }}
             >
-              <div className="stat-label">
-                <span>{label}</span>
-                <Icon size={20} aria-hidden="true" />
-              </div>
-              <p className="stat-value">
+              <span className="stat-label">{label}</span>
+              <span className="stat-value">
                 {count}
                 <span>건</span>
-              </p>
+              </span>
             </button>
           ))}
         </div>
@@ -2403,11 +2387,11 @@ export default function TBMApp({
                 <span className="count-badge">{visibleLogs.length}</span>
               </h2>
               <span className="local-caption">
-                <LockKeyhole size={13} aria-hidden="true" /> 기기 내 저장
+                <LockKeyhole size={16} aria-hidden="true" /> 기기 내 저장
               </span>
             </div>
             {logs.length > 0 && (
-              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+              <div className="records-toolbar">
                 <input
                   type="search"
                   aria-label="기록 검색"
@@ -2417,7 +2401,6 @@ export default function TBMApp({
                     setRecordQuery(event.target.value);
                     setRecordLimit(RECORD_PAGE);
                   }}
-                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-3"
                 />
                 <select
                   aria-label="기간"
@@ -2426,7 +2409,6 @@ export default function TBMApp({
                     setRecordPeriod(event.target.value as typeof recordPeriod);
                     setRecordLimit(RECORD_PAGE);
                   }}
-                  className="min-h-11 rounded-lg border border-slate-200 px-2"
                 >
                   <option value="all">전체 기간</option>
                   <option value="week">최근 7일</option>
@@ -2440,14 +2422,12 @@ export default function TBMApp({
                       aria-label="시작일"
                       value={recordFrom}
                       onChange={(event) => setRecordFrom(event.target.value)}
-                      className="min-h-11 rounded-lg border border-slate-200 px-2"
                     />
                     <input
                       type="date"
                       aria-label="종료일"
                       value={recordTo}
                       onChange={(event) => setRecordTo(event.target.value)}
-                      className="min-h-11 rounded-lg border border-slate-200 px-2"
                     />
                   </>
                 )}
@@ -2459,7 +2439,6 @@ export default function TBMApp({
                       setRecordSite(event.target.value);
                       setRecordLimit(RECORD_PAGE);
                     }}
-                    className="min-h-11 max-w-48 rounded-lg border border-slate-200 px-2"
                   >
                     <option value="">전체 현장</option>
                     {siteOptions.map((site) => (
@@ -2469,22 +2448,24 @@ export default function TBMApp({
                     ))}
                   </select>
                 )}
-                <button
-                  type="button"
-                  className="action-secondary"
-                  disabled={!visibleLogs.length}
-                  onClick={exportRecordsCsv}
-                >
-                  목록 CSV
-                </button>
-                <button
-                  type="button"
-                  className="action-secondary"
-                  disabled={!visibleLogs.length}
-                  onClick={exportAttendanceCsv}
-                >
-                  참석자별 집계 CSV
-                </button>
+                <div className="records-export">
+                  <button
+                    type="button"
+                    className="action-secondary"
+                    disabled={!visibleLogs.length}
+                    onClick={exportRecordsCsv}
+                  >
+                    목록 CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="action-secondary"
+                    disabled={!visibleLogs.length}
+                    onClick={exportAttendanceCsv}
+                  >
+                    참석자별 집계 CSV
+                  </button>
+                </div>
               </div>
             )}
             {logs.length === 0 &&
@@ -2503,25 +2484,18 @@ export default function TBMApp({
               </output>
             ) : logs.length === 0 ? (
               <div className="records-empty">
-                <div className="empty-icon">
-                  <ClipboardCheck
-                    size={32}
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
-                </div>
                 <h3>첫 안전 기록을 남겨보세요</h3>
                 <p>
-                  작업 전 점검부터 현장 사진까지,
-                  <br />
-                  하나의 TBM일지에 담을 수 있습니다.
+                  작업 전 점검부터 현장 사진까지, 하나의 TBM일지에 담을 수
+                  있습니다.
                 </p>
+                {/* The page heading already holds the primary button for this action. */}
                 <button
                   type="button"
                   onClick={() => begin()}
-                  className="action-primary"
+                  className="action-secondary"
                 >
-                  <Plus size={18} aria-hidden="true" /> TBM일지 작성하기
+                  <Plus size={16} aria-hidden="true" /> TBM일지 작성하기
                 </button>
               </div>
             ) : visibleLogs.length === 0 && narrowed ? (
@@ -2554,7 +2528,7 @@ export default function TBMApp({
                 {shownLogs.map((log, index) => (
                   <Fragment key={log.id}>
                   {log.date.slice(0, 7) !== shownLogs[index - 1]?.date.slice(0, 7) && (
-                    <h3 className="mt-2 text-xs font-semibold text-slate-500">
+                    <h3 className="records-month">
                       {log.date.slice(0, 4)}년 {Number(log.date.slice(5, 7))}월
                     </h3>
                   )}
@@ -2564,9 +2538,6 @@ export default function TBMApp({
                       onClick={() => begin(log)}
                       className="record-open"
                     >
-                      <div className="record-icon">
-                        <ClipboardList size={22} aria-hidden="true" />
-                      </div>
                       <div className="record-details">
                         <div className="record-title">
                           <strong>{log.site || '제목 없는 기록'}</strong>
@@ -2581,17 +2552,14 @@ export default function TBMApp({
                         <p>{log.work || log.place || '내용을 입력하세요'}</p>
                         <div className="record-meta">
                           <span>
-                            {log.date} · {log.time}
+                            {log.date} {log.time}
                           </span>
-                          <span>
-                            <Users size={13} aria-hidden="true" />{' '}
-                            {(log.attendees ?? []).length}명 참석
-                          </span>
+                          <span>{(log.attendees ?? []).length}명 참석</span>
                         </div>
                       </div>
                       <ChevronRight
                         className="record-chevron"
-                        size={18}
+                        size={16}
                         aria-hidden="true"
                       />
                     </button>
@@ -2602,7 +2570,7 @@ export default function TBMApp({
                         aria-label={`${log.site || '제목 없는 기록'} 오늘 날짜로 복제`}
                         title="날짜·시간은 지금으로, 사진·확인 항목·조치 상태는 비우고 복제합니다."
                       >
-                        <Copy size={15} aria-hidden="true" /> 오늘로 복제
+                        <Copy size={16} aria-hidden="true" /> 오늘로 복제
                       </button>
                       <button
                         type="button"
@@ -2610,31 +2578,33 @@ export default function TBMApp({
                         className="delete-action"
                         aria-label={`${log.site || '제목 없는 기록'} 삭제`}
                       >
-                        <Trash2 size={15} aria-hidden="true" /> 삭제
+                        <Trash2 size={16} aria-hidden="true" /> 삭제
                       </button>
                     </div>
                   </article>
                   </Fragment>
                 ))}
                 {visibleLogs.length > shownLogs.length && (
-                  <button
-                    type="button"
-                    className="action-secondary"
-                    onClick={() => setRecordLimit((limit) => limit + RECORD_PAGE)}
-                  >
-                    더 보기 ({visibleLogs.length - shownLogs.length}건)
-                  </button>
+                  <div className="records-more">
+                    <button
+                      type="button"
+                      className="action-secondary"
+                      onClick={() => setRecordLimit((limit) => limit + RECORD_PAGE)}
+                    >
+                      더 보기 ({visibleLogs.length - shownLogs.length}건)
+                    </button>
+                  </div>
                 )}
               </div>
             )}
           </section>
           <aside className="dashboard-aside">
             {actionItems.length > 0 && (
-              <section className="mb-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="조치 현황">
-                <h2 className="text-base font-bold">
+              <section className="aside-card" aria-label="조치 현황">
+                <h2>
                   조치 현황 <span className="count-badge">{actionItems.length}</span>
                 </h2>
-                <p className="mt-1 text-xs text-slate-600">
+                <p>
                   작성완료한 일지의 미조치·진행 중 위험요인입니다. 완료 후 수정 중인
                   일지도 포함합니다. 기한 경과{' '}
                   {actionItems.filter((item) => item.overdue).length}건.
@@ -2642,20 +2612,20 @@ export default function TBMApp({
                     ? ' 여기서 바꾼 조치 결과는 작성완료한 일지를 바꾸지 않습니다.'
                     : ''}
                 </p>
-                <ul className="mt-3 space-y-3">
+                <ul className="action-list">
                   {(showAllActions ? actionItems : actionItems.slice(0, 5)).map((item) => {
                     const draft = followUpDrafts[item.key] ?? {};
                     const setDraft = (patch: Partial<HazardFollowUp>) =>
                       setFollowUpDrafts((drafts) => ({ ...drafts, [item.key]: { ...drafts[item.key], ...patch } }));
                     return (
-                      <li key={item.key} className="rounded-xl border border-slate-200 p-3 text-sm">
-                        <p className="font-semibold">
+                      <li key={item.key}>
+                        <p className="action-name">
                           {item.hazard.name || '위험요인'}{' '}
-                          <span className={item.overdue ? 'text-red-700' : 'text-slate-500'}>
+                          <span className={`action-due${item.overdue ? ' is-overdue' : ''}`}>
                             {item.dueDate ? `기한 ${item.dueDate}${item.overdue ? ' · 경과' : ''}` : '기한 없음'}
                           </span>
                         </p>
-                        <p className="text-xs text-slate-600">
+                        <p className="action-meta">
                           {item.log.date} · {item.log.site || '현장'} · 위험수준{' '}
                           {item.hazard.level} · {item.status}
                           {item.editing && ' · 일지 수정 중'}
@@ -2664,34 +2634,33 @@ export default function TBMApp({
                         {!storage.saveFollowUp || item.editing ? (
                           <button
                             type="button"
-                            className="action-secondary mt-2"
+                            className="action-secondary"
                             onClick={() => void begin(item.log)}
                           >
                             기록 열기
                           </button>
                         ) : (
                         <>
-                        <div className="mt-2 grid grid-cols-2 gap-2">
+                        <div className="action-fields">
                           <input
                             aria-label={`${item.hazard.name} 조치 담당자`}
                             placeholder="담당자"
                             value={draft.assignee ?? item.assignee}
                             onChange={(event) => setDraft({ assignee: event.target.value })}
-                            className="min-h-11 rounded-lg border border-slate-200 px-2"
                           />
                           <input
                             type="date"
                             aria-label={`${item.hazard.name} 조치 기한`}
                             value={draft.dueDate ?? item.dueDate}
                             onChange={(event) => setDraft({ dueDate: event.target.value })}
-                            className="min-h-11 rounded-lg border border-slate-200 px-2"
                           />
                         </div>
-                        <div className="mt-2 flex flex-wrap gap-2">
+                        {/* Repeats in every item, so accent text marks it instead of a filled button. */}
+                        <div className="action-buttons">
                           <button type="button" className="action-secondary" onClick={() => void saveAction(item, { status: '진행중' })}>
                             진행중으로 저장
                           </button>
-                          <button type="button" className="action-primary" onClick={() => void saveAction(item, { status: '완료' })}>
+                          <button type="button" className="action-secondary is-accent" onClick={() => void saveAction(item, { status: '완료' })}>
                             조치 완료
                           </button>
                         </div>
@@ -2702,44 +2671,29 @@ export default function TBMApp({
                   })}
                 </ul>
                 {actionItems.length > 5 && (
-                  <button type="button" className="action-secondary mt-3" onClick={() => setShowAllActions((value) => !value)}>
+                  <button type="button" className="action-secondary action-toggle" onClick={() => setShowAllActions((value) => !value)}>
                     {showAllActions ? '접기' : `모두 보기 (${actionItems.length}건)`}
                   </button>
                 )}
               </section>
             )}
-            <section className="library-promo">
-              <div className="aside-icon">
-                <BookOpen size={23} aria-hidden="true" />
-              </div>
-              <p className="eyebrow">TBM CONTENTS</p>
-              <h2>
-                오늘의 TBM,
-                <br />
-                무엇을 확인할까요?
-              </h2>
-              <p>
-                안전점검, 교육, 비상대응까지.
-                <br />
-                현장에 필요한 내용을 골라보세요.
-              </p>
+            <section className="aside-card library-card">
+              <h2>TBM 콘텐츠</h2>
+              <p>안전점검, 교육, 비상대응까지. 현장에 필요한 내용을 골라보세요.</p>
               <button
                 type="button"
                 onClick={() => setView('library')}
                 className="library-link"
               >
-                콘텐츠 라이브러리 <ArrowRight size={18} aria-hidden="true" />
+                콘텐츠 라이브러리 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </section>
             <section className="local-note">
-              <ShieldCheck size={21} aria-hidden="true" />
-              <div>
-                <h3>이 기기에 보관되는 기록</h3>
-                <p>
-                  기록은 기기에 암호화 저장되고 서버와 동기화됩니다. 중요한
-                  일지는 PDF로 보관하세요.
-                </p>
-              </div>
+              <h3>이 기기에 보관되는 기록</h3>
+              <p>
+                기록은 기기에 암호화 저장되고 서버와 동기화됩니다. 중요한
+                일지는 PDF로 보관하세요.
+              </p>
             </section>
           </aside>
         </div>
