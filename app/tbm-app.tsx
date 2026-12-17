@@ -4922,17 +4922,13 @@ export default function TBMApp({
           onClick={() => navigate('home')}
           aria-label="TBM 안전기록 대시보드"
         >
-          <span className="brand-mark">
-            <ShieldCheck size={25} aria-hidden="true" />
-          </span>
+          <ShieldCheck size={20} aria-hidden="true" />
           <span>
-            <strong>
-              TBM <span>안전기록</span>
-            </strong>
+            <strong>TBM 안전기록</strong>
             <small>현장 안전관리 워크스페이스</small>
           </span>
         </button>
-        <p className="nav-caption">WORKSPACE</p>
+        <p className="nav-caption">메뉴</p>
         <nav className="desktop-nav" aria-label="주 메뉴">
           {navigation.map(({ id, label, Icon }) => (
             <button
@@ -4942,14 +4938,14 @@ export default function TBMApp({
               className={view === id ? 'selected' : ''}
               aria-current={view === id ? 'page' : undefined}
             >
-              <Icon size={20} aria-hidden="true" />
+              <Icon size={18} aria-hidden="true" />
               <span>{label}</span>
               {view === id && <span className="nav-dot" />}
             </button>
           ))}
         </nav>
         <div className="sidebar-footer">
-          <LockKeyhole size={17} aria-hidden="true" />
+          <LockKeyhole size={18} aria-hidden="true" />
           <span>
             암호화 저장<small>본인의 키로만 기록과 사진 열람</small>
           </span>

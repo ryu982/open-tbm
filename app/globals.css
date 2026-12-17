@@ -452,6 +452,7 @@
 }
 
 .app-shell {
+  --side-width: 244px;
   min-height: 100dvh;
 }
 .skip-link {
@@ -466,117 +467,140 @@
 .skip-link:focus {
   top: 12px;
 }
+/* ── 왼쪽 메뉴(PC) ──
+   열 기준: 아이콘은 왼쪽에서 24px, 글자는 52px. 간격과 높이는 4px 배수.
+   색은 --side-* 여덟 값으로만 정한다. 표면은 중립색으로 두고
+   강조색은 로고와 현재 메뉴 표시에만 쓴다. */
 .app-sidebar {
+  --side-bg: #ffffff;
+  --side-raised: #eef2f6;
+  --side-hover: var(--bg);
+  --side-line: var(--line);
+  --side-text-1: var(--navy);
+  --side-text-2: #354858;
+  --side-text-3: var(--muted);
+  --side-accent: var(--teal);
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 30;
-  width: 244px;
+  width: var(--side-width);
   display: flex;
   flex-direction: column;
-  background: var(--navy);
-  color: #a9bac7;
-  padding: 34px 20px 24px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--side-line);
+  background: var(--side-bg);
+  color: var(--side-text-2);
 }
 .app-brand {
   display: flex;
-  align-items: center;
-  gap: 11px;
-  text-align: left;
-  background: transparent;
-  color: #fff;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 0 2px 12px;
   border: 0;
-  padding: 0 4px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--side-text-1);
+  text-align: left;
 }
-.brand-mark {
-  width: 42px;
-  height: 46px;
-  border: 1px solid #ffffff25;
-  background: #ffffff0c;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  color: #82d7be;
+.app-brand svg {
+  flex: none;
+  /* 20px 표식을 24px 높이 첫 줄의 가운데에 둔다 */
+  margin-top: 2px;
+  color: var(--side-accent);
 }
 .app-brand strong {
   display: block;
-  font-size: 1.25rem;
-  letter-spacing: -0.04em;
-  font-weight: 750;
+  font-size: 1.125rem;
+  line-height: 24px;
+  font-weight: 600;
   white-space: nowrap;
-}
-.app-brand strong span {
-  font-weight: 550;
 }
 .app-brand small {
   display: block;
+  color: var(--side-text-3);
   font-size: 0.75rem;
-  margin-top: 3px;
-  color: #a9bac7;
+  line-height: 16px;
+  white-space: nowrap;
 }
 .nav-caption {
-  margin: 52px 14px 14px;
-  color: #879eaf;
+  margin: 24px 0 8px;
+  padding-inline: 12px;
+  color: var(--side-text-3);
   font-size: 0.75rem;
-  letter-spacing: 0.13em;
-  font-weight: 600;
+  line-height: 16px;
 }
 .desktop-nav {
   display: grid;
-  gap: 8px;
+  gap: 4px;
 }
 .desktop-nav button {
   display: flex;
   align-items: center;
-  gap: 13px;
-  min-height: 50px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
-  color: #b6c6d2;
-  text-align: left;
-  padding: 12px 15px;
+  color: var(--side-text-2);
   font-size: 0.9375rem;
+  line-height: 24px;
   font-weight: 500;
+  text-align: left;
+}
+.desktop-nav button svg {
+  flex: none;
+  color: var(--side-text-3);
 }
 .desktop-nav button:hover {
-  background: #ffffff0a;
-  color: white;
+  background: var(--side-hover);
+  color: var(--side-text-1);
 }
 .desktop-nav button.selected {
-  color: #fff;
-  background: #244252;
+  background: var(--side-raised);
+  color: var(--side-text-1);
 }
 .desktop-nav button.selected svg {
-  color: #81d7ba;
+  color: var(--side-text-1);
+}
+/* 줄 사이가 4px이라 초점 테두리를 줄 가장자리에 붙여 옆 줄을 덮지 않게 한다 */
+.app-brand:focus-visible,
+.desktop-nav button:focus-visible {
+  outline-offset: 0;
 }
 .nav-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: #81d7ba;
   margin-left: auto;
+  border-radius: 50%;
+  background: var(--side-accent);
 }
 .sidebar-footer {
-  margin-top: auto;
-  border-top: 1px solid #ffffff15;
-  padding: 22px 6px 0;
   display: flex;
-  gap: 10px;
   align-items: flex-start;
+  gap: 10px;
+  margin-top: auto;
+  padding: 16px 0 0 12px;
+  border-top: 1px solid var(--side-line);
   font-size: 0.8125rem;
+  line-height: 20px;
 }
 .sidebar-footer svg {
-  margin-top: 3px;
-  color: #80b9ab;
+  flex: none;
+  /* 18px 아이콘을 20px 높이 첫 줄의 가운데에 둔다 */
+  margin-top: 1px;
+  color: var(--side-text-3);
 }
 .sidebar-footer small {
   display: block;
+  color: var(--side-text-3);
   font-size: 0.75rem;
-  color: #8ca2b2;
-  margin-top: 5px;
+  line-height: 16px;
+  text-wrap: balance;
 }
 .workspace-shell {
-  margin-left: 244px;
+  margin-left: var(--side-width);
 }
 .workspace-header {
   display: flex;
@@ -1272,12 +1296,8 @@
   }
 }
 @media (max-width: 1199px) {
-  .app-sidebar {
-    width: 218px;
-    padding-inline: 16px;
-  }
-  .workspace-shell {
-    margin-left: 218px;
+  .app-shell {
+    --side-width: 220px;
   }
   .workspace-header {
     padding-inline: 28px;
