@@ -242,14 +242,14 @@ export function SignaturePanel({
   };
   const batch = data?.batches.find((b) => b.revisionId === revision);
   return (
-    <section className="my-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-      <h3 className="font-bold">참여 확인 요청</h3>
-      <p className="my-2 text-sm">
+    <section className="item-card my-4">
+      <h3 className="section-title">참여 확인 요청</h3>
+      <p className="page-description mt-1">
         등록 직원 중 선택한 참석자 {log.employeeIds?.length ?? 0}명에게 요청합니다.
         이메일이 있는 직원은 본인 전용 링크로 7일 동안 확인할 수 있고, 이메일이
         없는 직원은 요청 후 &lsquo;현장 서명&rsquo;으로 이 기기에서 서명받습니다.
       </p>
-      <ul className="mb-3 space-y-1 text-sm">
+      <ul className="mt-3 space-y-1 text-sm text-slate-700">
         {employees
           .filter((employee) => log.employeeIds?.includes(employee.id))
           .map((employee) => (
@@ -259,9 +259,9 @@ export function SignaturePanel({
             </li>
           ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button
-          className="action-primary"
+          className="action-secondary is-accent"
           disabled={
             busy ||
             disabled ||
@@ -308,11 +308,11 @@ export function SignaturePanel({
           서명 상태 새로고침
         </button>
       </div>
-      {message && <output className="my-2 block text-sm">{message}</output>}
+      {message && <output className="mt-3 block text-sm text-slate-700">{message}</output>}
       {batch?.members.map((member) => (
         <div
           key={member.id}
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-200 pt-3 text-sm"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-sm text-slate-700"
         >
           <span>
             {member.name} ·{' '}
@@ -393,7 +393,7 @@ export function SignaturePanel({
         >
           <DialogContent
             showCloseButton={false}
-            className="top-0 left-0 block h-dvh max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-slate-50 p-0 sm:max-w-none"
+            className="onsite-screen top-0 left-0 block h-dvh max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none ring-0 sm:max-w-none"
           >
             <DialogTitle className="sr-only">{onsite.name} 현장 서명</DialogTitle>
             <ParticipationPage
@@ -409,8 +409,8 @@ export function SignaturePanel({
       {data?.batches
         .filter((b) => b.revisionId !== revision)
         .map((old) => (
-          <details key={old.id} className="mt-3">
-            <summary className="min-h-11 text-sm">
+          <details key={old.id} className="mt-3 border-t border-slate-200">
+            <summary className="py-3 text-sm text-slate-700">
               이전 발송본과 서명 보기 · {signatureDate(old.createdAt)}
             </summary>
             <div className="tbm-doc tbm-doc-sheet">

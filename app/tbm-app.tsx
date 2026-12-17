@@ -15,11 +15,9 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Camera,
   Check,
   CheckCheck,
   ChevronRight,
-  ClipboardList,
   Copy,
   FilePenLine,
   LayoutDashboard,
@@ -29,6 +27,7 @@ import {
   Settings2,
   ShieldCheck,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   completeLog,
@@ -485,14 +484,14 @@ function ContentGuide({
     <section
       className={
         compact
-          ? 'mt-2 border-l-2 border-emerald-200 pl-2 text-xs leading-5 text-slate-600'
+          ? 'mt-2 border-l border-slate-200 pl-3 text-xs text-slate-600'
           : embedded
-            ? 'mt-3 text-sm leading-6 text-slate-700'
-            : 'mt-3 rounded-lg border border-emerald-100 bg-emerald-50/60 p-3 text-sm text-slate-700'
+            ? 'mt-3 text-sm text-slate-700'
+            : 'inset-note mt-3'
       }
     >
       {!compact && showLabel && (
-        <p className="mb-2 text-xs font-bold tracking-wide text-emerald-800">
+        <p className="mb-1 text-xs font-semibold text-slate-700">
           현장 바로쓰기
         </p>
       )}
@@ -500,7 +499,7 @@ function ContentGuide({
         {guide.map((section) => (
           <div key={section.title}>
             <p className="font-semibold text-slate-800">{section.title}</p>
-            <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+            <ul className="mt-1 list-disc space-y-1 pl-4">
               {section.items.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -2716,7 +2715,7 @@ export default function TBMApp({
       'aria-describedby': error ? `${errorKey}-error` : undefined,
     };
     return (
-      <div key={definition.id} className="mb-3">
+      <div key={definition.id} className="mt-4">
         {definition.type === 'boolean' ? (
           <fieldset
             id={errorKey}
@@ -2724,10 +2723,10 @@ export default function TBMApp({
             aria-describedby={error ? `${errorKey}-error` : undefined}
             className="mt-1"
           >
-            <legend className="block text-sm font-medium text-slate-700">
+            <legend className="block text-sm text-slate-700">
               {definition.label}
               {definition.required && (
-                <span className="ml-1 text-red-600" aria-hidden="true">
+                <span className="ml-1 text-destructive" aria-hidden="true">
                   *
                 </span>
               )}
@@ -2759,7 +2758,7 @@ export default function TBMApp({
                     />
                     <label
                       htmlFor={optionId}
-                      className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 px-2 text-sm font-semibold text-slate-700 transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800"
+                      className="choice-option"
                     >
                       {option.label}
                     </label>
@@ -2772,11 +2771,11 @@ export default function TBMApp({
           <>
             <label
               htmlFor={errorKey}
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm text-slate-700"
             >
               {definition.label}
               {definition.required && (
-                <span className="ml-1 text-red-600">*</span>
+                <span className="ml-1 text-destructive">*</span>
               )}
             </label>
             {definition.type === 'select' ? (
@@ -2784,7 +2783,7 @@ export default function TBMApp({
                 {...common}
                 value={typeof value === 'string' ? value : ''}
                 onChange={(event) => setValue(event.target.value)}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
+                className="mt-1 w-full"
               >
                 <option value="">선택하세요</option>
                 {(definition.options ?? []).map((option) => (
@@ -2798,7 +2797,7 @@ export default function TBMApp({
                 onChange={(event) => setValue(event.target.value, 'typing')}
                 rows={3}
                 placeholder={definition.placeholder}
-                className="mt-1 w-full rounded-lg border border-slate-200 p-3 text-sm"
+                className="mt-1 w-full"
               />
             ) : (
               <input
@@ -2806,13 +2805,13 @@ export default function TBMApp({
                 value={typeof value === 'string' ? value : ''}
                 onChange={(event) => setValue(event.target.value, 'typing')}
                 placeholder={definition.placeholder}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
+                className="mt-1 w-full"
               />
             )}
           </>
         )}
         {error && (
-          <p id={`${errorKey}-error`} className="mt-1 text-xs text-red-600">
+          <p id={`${errorKey}-error`} className="mt-1 text-xs text-destructive">
             {error}
           </p>
         )}
@@ -2839,17 +2838,16 @@ export default function TBMApp({
     return (
       <div>
         <div className="form-section-title">
-          <ClipboardList size={24} aria-hidden="true" />
-          <div>
-            <h1 className="text-xl font-bold">TBM일지</h1>
-            <p>현장 정보와 오늘의 작업 내용을 입력하세요.</p>
-          </div>
+          <h1 className="page-title">TBM일지</h1>
+          <p className="page-description mt-1">
+            현장 정보와 오늘의 작업 내용을 입력하세요.
+          </p>
         </div>
         <div className="tbm-meta-grid">
           {META_FIELDS.map(([key, label, type]) => (
             <label
               key={key}
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm text-slate-700"
             >
               {label}
               <input
@@ -2881,20 +2879,20 @@ export default function TBMApp({
                       }
                     : undefined
                 }
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+                className="mt-1 w-full"
               />
               {validationErrors[key] && (
                 <span
                   id={`tbm-${key}-error`}
-                  className="mt-1 block text-xs text-red-600"
+                  className="mt-1 block text-xs text-destructive"
                 >
                   {validationErrors[key]}
                 </span>
               )}
             </label>
           ))}
-          <label className="block text-sm font-medium text-slate-700">
-            종료 시간 <span className="font-normal text-slate-400">(선택)</span>
+          <label className="block text-sm text-slate-700">
+            종료 시간 <span className="text-slate-500">(선택)</span>
             <input
               id="tbm-endTime"
               type="time"
@@ -2902,43 +2900,43 @@ export default function TBMApp({
               aria-invalid={Boolean(validationErrors.endTime)}
               aria-describedby={validationErrors.endTime ? 'tbm-endTime-error' : undefined}
               onChange={(event) => updateText('endTime', event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+              className="mt-1 w-full"
             />
             {validationErrors.endTime && (
-              <span id="tbm-endTime-error" className="mt-1 block text-xs text-red-600">
+              <span id="tbm-endTime-error" className="mt-1 block text-xs text-destructive">
                 {validationErrors.endTime}
               </span>
             )}
           </label>
         </div>
         {signatureAccount && <EmployeePicker employees={employees} value={current.employeeIds ?? []} onChange={(ids,names)=>{const previouslySelected=employees.filter(e=>(current.employeeIds??[]).includes(e.id)).map(e=>e.name);void update({employeeIds:ids,attendees:[...new Set([...current.attendees.filter(name=>!previouslySelected.includes(name)),...names])]});}}/>}
-        <label className="mt-3 block text-sm font-medium text-slate-700">
+        <label className="mt-5 block text-sm text-slate-700">
           참석자{' '}
-          <span className="font-normal text-slate-400">(쉼표로 구분)</span>
+          <span className="text-slate-500">(쉼표로 구분)</span>
           <CommaListInput
             id="tbm-attendees"
             values={current.attendees ?? []}
             onValuesChange={(attendees) =>
               void update({ attendees }, '', 'typing')
             }
-            className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
+            className="mt-1 w-full"
             placeholder="홍길동, 김안전"
           />
         </label>
         {attendeeOptions.length > 0 && (
           <fieldset id="tbm-past-attendees" className="mt-2">
-            <legend className="text-xs font-medium text-slate-600">
+            <legend className="text-xs text-slate-600">
               이전에 입력한 참석자 {attendeeOptions.length}명 · 눌러서 추가
             </legend>
             {/* About three rows stay visible; a cut-off fourth row signals
                 that a long history scrolls inside this box. */}
-            <div className="mt-1 flex max-h-44 flex-wrap gap-2 overflow-y-auto overscroll-contain p-0.5">
+            <div className="mt-1 flex max-h-44 flex-wrap gap-2 overflow-y-auto overscroll-contain p-1">
               {attendeeOptions.map((name) => (
                 <button
                   key={name}
                   type="button"
                   onClick={() => addAttendee(name)}
-                  className="min-h-11 rounded-full border border-slate-200 bg-white px-3 text-sm break-all hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                  className="chip"
                 >
                   {name}
                 </button>
@@ -2946,7 +2944,7 @@ export default function TBMApp({
             </div>
           </fieldset>
         )}
-        <label className="mt-3 block text-sm font-medium text-slate-700">
+        <label className="mt-5 block text-sm text-slate-700">
           상세 설명
           <textarea
             value={current.description}
@@ -2954,15 +2952,15 @@ export default function TBMApp({
               void update({ description: event.target.value }, '', 'typing')
             }
             rows={3}
-            className="mt-1 w-full rounded-lg border border-slate-200 p-3 text-sm"
+            className="mt-1 w-full"
             placeholder="오늘 작업의 범위와 특이사항"
           />
         </label>
         <div className="tbm-content-section">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div>
-              <h3 className="font-semibold">오늘 TBM 수행내용</h3>
-              <p className="text-xs text-slate-600">
+              <h3 className="section-title">오늘 TBM 수행내용</h3>
+              <p className="page-description mt-1">
                 콘텐츠 라이브러리에서 여러 항목을 선택할 수 있습니다.
               </p>
             </div>
@@ -2976,7 +2974,7 @@ export default function TBMApp({
                   : undefined
               }
               onClick={openLibrary}
-              className="min-h-11 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white"
+              className="action-secondary"
             >
               콘텐츠 선택
             </button>
@@ -2984,27 +2982,27 @@ export default function TBMApp({
           {validationErrors.contents && (
             <p
               id="tbm-content-picker-error"
-              className="mt-2 text-xs text-red-600"
+              className="mt-2 text-xs text-destructive"
             >
               {validationErrors.contents}
             </p>
           )}
           {selectedEntries.length === 0 ? (
-            <p className="mt-3 rounded-lg border border-dashed border-emerald-200 bg-white p-4 text-center text-sm text-slate-500">
+            <p className="mt-4 rounded-lg border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">
               선택된 수행내용이 없습니다.
             </p>
           ) : (
             selectedEntries.map((entry) => (
               <div
                 key={entry.id}
-                className="mt-3 rounded-xl bg-white p-3 ring-1 ring-emerald-100"
+                className="item-card mt-4"
               >
-                <div className="mb-3 flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[11px] font-semibold text-emerald-700">
+                    <span className="text-xs text-slate-500">
                       {entry.snapshot.category}
                     </span>
-                    <h4 className="font-semibold">
+                    <h4 className="text-sm font-semibold text-slate-900">
                       {entry.snapshot.presetLabel || entry.snapshot.title}
                     </h4>
                     <p className="text-xs text-slate-500">
@@ -3038,7 +3036,7 @@ export default function TBMApp({
                         exercise: next.exercise,
                       });
                     }}
-                    className="min-h-11 rounded-lg border border-slate-200 px-2 text-xs text-slate-600"
+                    className="action-secondary"
                   >
                     해제
                   </button>
@@ -3047,7 +3045,7 @@ export default function TBMApp({
                 {[...(entry.snapshot.fields ?? [])]
                   .sort((a, b) => a.order - b.order)
                   .map((definition) => renderField(entry, definition))}
-                <p className="mt-2 text-[11px] text-slate-400">
+                <p className="mt-4 text-xs text-slate-500">
                   기록 시점의 콘텐츠 snapshot ·{' '}
                   {entry.snapshot.sourceOrg || '출처 미상'}
                 </p>
@@ -3056,10 +3054,8 @@ export default function TBMApp({
           )}
         </div>
         <div className="tbm-photo-section">
-          <h3 className="mb-2 flex items-center gap-2 font-semibold">
-            <Camera size={18} aria-hidden="true" /> 현장 사진
-          </h3>
-          <p className="mb-3 text-xs leading-5 text-slate-500">
+          <h3 className="section-title">현장 사진</h3>
+          <p className="page-description mt-1 mb-4">
             카메라·갤러리 사진에 촬영/등록 시각과 워터마크 메타데이터를 함께
             보존합니다.
           </p>
@@ -3090,14 +3086,14 @@ export default function TBMApp({
             <button
               type="button"
               onClick={() => cameraRef.current?.click()}
-              className="min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white"
+              className="action-secondary"
             >
               카메라 촬영
             </button>
             <button
               type="button"
               onClick={() => galleryRef.current?.click()}
-              className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+              className="action-secondary"
             >
               갤러리 등록
             </button>
@@ -3107,7 +3103,7 @@ export default function TBMApp({
               {(current.photos ?? []).map((photo, index) => (
                 <div
                   key={photo.id}
-                  className="overflow-hidden rounded-xl border border-slate-200"
+                  className="overflow-hidden rounded-lg border border-slate-200"
                 >
                   <img
                     src={photo.dataUrl}
@@ -3125,9 +3121,9 @@ export default function TBMApp({
                           'typing',
                         )
                       }
-                      className="min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm"
+                      className="w-full"
                     />
-                    <p className="text-xs leading-5 text-slate-500">
+                    <p className="text-xs text-slate-500">
                       출처: {photo.source}
                       <br />
                       촬영: {displayDateTime(photo.capturedAt)} (
@@ -3142,7 +3138,6 @@ export default function TBMApp({
                         onChange={(event) =>
                           updatePhoto(index, { include: event.target.checked })
                         }
-                        className="h-5 w-5 accent-emerald-600"
                       />{' '}
                       보고서에 포함
                     </label>
@@ -3156,7 +3151,7 @@ export default function TBMApp({
                           ),
                         });
                       }}
-                      className="min-h-11 w-full rounded-lg border border-red-100 text-sm font-semibold text-red-600"
+                      className="action-secondary is-delete w-full"
                     >
                       사진 삭제
                     </button>
@@ -3174,17 +3169,19 @@ export default function TBMApp({
     if (!current) return null;
     return (
       <div>
-        <h2 className="mb-2 text-xl font-bold">위험성평가</h2>
-        <p className="mb-3 text-sm text-slate-600">
-          위험요인을 찾고 결과와 통제대책을 기록합니다.
-        </p>
+        <div className="form-section-title">
+          <h2 className="page-title">위험성평가</h2>
+          <p className="page-description mt-1">
+            위험요인을 찾고 결과와 통제대책을 기록합니다.
+          </p>
+        </div>
         {(current.hazards ?? []).map((hazard, index) => (
           <div
             key={hazard.id}
-            className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
+            className="item-card mb-3"
           >
-            <div className="grid gap-2 sm:grid-cols-2">
-              <label className="text-xs font-semibold text-slate-600">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm text-slate-700">
                 위험요인
                 <input
                   id={`risk-${hazard.id}-name`}
@@ -3200,19 +3197,19 @@ export default function TBMApp({
                   onChange={(event) =>
                     updateHazard(index, { name: event.target.value }, 'typing')
                   }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
+                  className="mt-1 w-full"
                   placeholder="예: 중량물 이동 중 협착"
                 />
                 {validationErrors[`risk-${hazard.id}-name`] && (
                   <span
                     id={`risk-${hazard.id}-name-error`}
-                    className="mt-1 block text-xs text-red-600"
+                    className="mt-1 block text-xs text-destructive"
                   >
                     {validationErrors[`risk-${hazard.id}-name`]}
                   </span>
                 )}
               </label>
-              <label className="text-xs font-semibold text-slate-600">
+              <label className="block text-sm text-slate-700">
                 위험수준
                 <select
                   value={hazard.level}
@@ -3221,14 +3218,14 @@ export default function TBMApp({
                       level: event.target.value as Hazard['level'],
                     })
                   }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
+                  className="mt-1 w-full"
                 >
                   <option>낮음</option>
                   <option>중간</option>
                   <option>높음</option>
                 </select>
               </label>
-              <label className="text-xs font-semibold text-slate-600">
+              <label className="block text-sm text-slate-700">
                 결과·영향
                 <input
                   value={hazard.outcome}
@@ -3239,11 +3236,11 @@ export default function TBMApp({
                       'typing',
                     )
                   }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
+                  className="mt-1 w-full"
                   placeholder="부상·설비 손상 등"
                 />
               </label>
-              <label className="text-xs font-semibold text-slate-600">
+              <label className="block text-sm text-slate-700">
                 통제대책
                 <input
                   id={`risk-${hazard.id}-control`}
@@ -3263,13 +3260,13 @@ export default function TBMApp({
                       'typing',
                     )
                   }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
+                  className="mt-1 w-full"
                   placeholder="유도자 배치·작업중지 등"
                 />
                 {validationErrors[`risk-${hazard.id}-control`] && (
                   <span
                     id={`risk-${hazard.id}-control-error`}
-                    className="mt-1 block text-xs text-red-600"
+                    className="mt-1 block text-xs text-destructive"
                   >
                     {validationErrors[`risk-${hazard.id}-control`]}
                   </span>
@@ -3280,11 +3277,11 @@ export default function TBMApp({
                 const error = validationErrors[id];
                 const required = needsActionPlan(hazard);
                 return (
-                  <label key={key} className="text-xs font-semibold text-slate-600">
+                  <label key={key} className="block text-sm text-slate-700">
                     {key === 'assignee' ? '조치 담당자' : '조치 기한'}
                     {required && (
                       <>
-                        <span className="ml-1 text-red-600" aria-hidden="true">
+                        <span className="ml-1 text-destructive" aria-hidden="true">
                           *
                         </span>
                         <span className="sr-only"> 필수</span>
@@ -3303,20 +3300,20 @@ export default function TBMApp({
                           key === 'assignee' ? 'typing' : 'now',
                         )
                       }
-                      className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
+                      className="mt-1 w-full"
                       placeholder={
                         key === 'dueDate' ? undefined : required ? '높은 위험 미조치 시 필수' : '선택'
                       }
                     />
                     {error && (
-                      <span id={`${id}-error`} className="mt-1 block text-xs text-red-600">
+                      <span id={`${id}-error`} className="mt-1 block text-xs text-destructive">
                         {error}
                       </span>
                     )}
                   </label>
                 );
               })}
-              <label className="text-xs font-semibold text-slate-600">
+              <label className="block text-sm text-slate-700">
                 조치상태
                 <select
                   value={hazard.status}
@@ -3325,7 +3322,7 @@ export default function TBMApp({
                       status: event.target.value as Hazard['status'],
                     })
                   }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
+                  className="mt-1 w-full"
                 >
                   <option>미조치</option>
                   <option>진행중</option>
@@ -3341,7 +3338,7 @@ export default function TBMApp({
                     ),
                   })
                 }
-                className="min-h-11 self-end rounded-lg border border-red-100 text-sm font-semibold text-red-600"
+                className="action-secondary is-delete self-end"
               >
                 위험요인 삭제
               </button>
@@ -3366,7 +3363,7 @@ export default function TBMApp({
               ],
             })
           }
-          className="min-h-11 rounded-lg bg-slate-100 px-3 text-sm font-semibold text-slate-700"
+          className="action-secondary"
         >
           + 위험요인 추가
         </button>
@@ -3403,15 +3400,16 @@ export default function TBMApp({
     const declined = declinedChecks(current);
     return (
       <div>
-        <h2 className="mb-3 text-xl font-bold">
-          {current.status === 'completed' ? '완료 기록' : '초안 미리보기'}
-        </h2>
-        {current.status === 'completed' && !unsaved && (
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-700">
-            <CheckCheck size={18} aria-hidden="true" />
-            작성완료로 저장되었습니다. PDF로 내보낼 수 있습니다.
-          </p>
-        )}
+        <div className="form-section-title">
+          <h2 className="page-title">
+            {current.status === 'completed' ? '완료 기록' : '초안 미리보기'}
+          </h2>
+          {current.status === 'completed' && !unsaved && (
+            <p className="page-description mt-1">
+              작성완료로 저장되었습니다. PDF로 내보낼 수 있습니다.
+            </p>
+          )}
+        </div>
         <div ref={reportRef} data-tbm-report className="tbm-doc tbm-doc-sheet">
           <header className="tbm-doc-header" data-pdf-keep>
             <div className="tbm-doc-titles">
@@ -3546,16 +3544,20 @@ export default function TBMApp({
                 (current.status === 'completed' && !unsaved)
               }
               aria-busy={completing}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white"
+              className={
+                current.status === 'completed' && !unsaved
+                  ? 'action-secondary'
+                  : 'action-primary'
+              }
             >
               {completing || saving ? (
                 <LoaderCircle
-                  size={17}
+                  size={16}
                   className="animate-spin"
                   aria-hidden="true"
                 />
               ) : current.status === 'completed' ? (
-                <CheckCheck size={17} aria-hidden="true" />
+                <CheckCheck size={16} aria-hidden="true" />
               ) : null}
               {completing
                 ? '완료 저장 중…'
@@ -3574,11 +3576,15 @@ export default function TBMApp({
                 exporting || sharing || completing || saving > 0 || unsaved
               }
               aria-busy={exporting}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white"
+              className={
+                current.status === 'completed' && !unsaved
+                  ? 'action-primary'
+                  : 'action-secondary'
+              }
             >
               {exporting && (
                 <LoaderCircle
-                  size={17}
+                  size={16}
                   className="animate-spin"
                   aria-hidden="true"
                 />
@@ -3606,7 +3612,7 @@ export default function TBMApp({
                   type="button"
                   onClick={() => void sharePdf()}
                   disabled={sharing || exporting || completing}
-                  className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+                  className="action-secondary"
                 >
                   {sharing ? '공유 중…' : 'PDF 공유'}
                 </button>
@@ -3615,7 +3621,7 @@ export default function TBMApp({
               type="button"
               onClick={goHome}
               disabled={completing || exporting || sharing || saving > 0}
-              className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+              className="action-secondary"
             >
               목록으로
             </button>
@@ -3636,7 +3642,7 @@ export default function TBMApp({
       <section className="editor-surface">
         <div className="editor-toolbar">
           <button type="button" onClick={goHome} className="editor-back">
-            <ArrowLeft size={18} aria-hidden="true" />
+            <ArrowLeft size={16} aria-hidden="true" />
             목록으로
           </button>
           <output className="editor-status">
@@ -3665,7 +3671,7 @@ export default function TBMApp({
             >
               <span>
                 {steps.indexOf(step) > index ? (
-                  <Check size={14} aria-hidden="true" />
+                  <Check size={16} aria-hidden="true" />
                 ) : (
                   index + 1
                 )}
@@ -3697,13 +3703,13 @@ export default function TBMApp({
                       : 'tbm',
                   )
             }
-            className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-600 disabled:opacity-40"
+            className="action-secondary"
           >
             이전
           </button>
           {step !== 'complete' && (
             <button type="button" onClick={goNext} className="action-primary">
-              다음 <ArrowRight size={17} aria-hidden="true" />
+              다음 <ArrowRight size={16} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -3712,32 +3718,32 @@ export default function TBMApp({
   };
 
   const renderLibrary = () => (
-    <section className="library-surface space-y-5">
-      <div className="flex items-center justify-between">
+    <section className="library-surface space-y-4">
+      <div className="editor-toolbar">
         <button
           type="button"
           onClick={() => void goHome()}
-          className="min-h-11 rounded-lg px-2 text-sm font-semibold text-slate-600"
+          className="editor-back"
         >
-          ← 목록
+          <ArrowLeft size={16} aria-hidden="true" />
+          목록으로
         </button>
         <button
           type="button"
           onClick={() => openContentForm()}
-          className="min-h-11 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white"
+          className="action-primary"
         >
           + 콘텐츠 추가
         </button>
       </div>
-      <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-        <p className="eyebrow">CONTENT LIBRARY</p>
-        <h1 className="text-2xl font-bold tracking-tight">콘텐츠 라이브러리</h1>
-        <p className="mt-1 text-sm text-slate-500">
+      <div className="panel">
+        <h1 className="page-title">콘텐츠 라이브러리</h1>
+        <p className="page-description mt-1">
           현장에 필요한 콘텐츠를 선택하세요. 적용한 내용은 해당 일지에 함께
           보관됩니다.
         </p>
         {libraryError && (
-          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <div className="app-alert is-warn mt-4">
             {libraryError}
             <button
               type="button"
@@ -3750,25 +3756,23 @@ export default function TBMApp({
                 setLibraryStorageBlocked(Boolean(loaded.blocked));
                 setLibraryError(loaded.error || '');
               }}
-              className="ml-2 min-h-11 rounded border border-amber-300 px-2 text-xs font-semibold"
+              className="ml-2 underline underline-offset-4"
             >
               다시 시도
             </button>
           </div>
         )}
-        <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_180px]">
+        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_180px]">
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="콘텐츠 검색"
-            className="min-h-11 rounded-lg border border-slate-200 px-3 text-sm"
           />
           <select
             value={category}
             onChange={(event) =>
               setCategory(event.target.value as CategoryFilter)
             }
-            className="min-h-11 rounded-lg border border-slate-200 px-3 text-sm"
           >
             {CATEGORIES.map((item) => (
               <option key={item}>{item}</option>
@@ -3777,12 +3781,12 @@ export default function TBMApp({
         </div>
       </div>
       {filteredContent.length === 0 ? (
-        <div className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-600">
           검색 결과가 없습니다.{' '}
           <button
             type="button"
             onClick={() => openContentForm()}
-            className="font-semibold text-emerald-700 underline"
+            className="text-action"
           >
             콘텐츠 추가
           </button>
@@ -3793,45 +3797,45 @@ export default function TBMApp({
             <article key={item.id} className="library-item">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
+                  <span className="text-xs text-slate-500">
                     {item.category}
                   </span>
-                  <h3 className="mt-2 font-bold">
+                  <h3 className="section-title mt-1">
                     {item.presetLabel || item.title}
                   </h3>
                 </div>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-500">
                   {item.origin === 'custom' ? '사용자' : '기본'}
                 </span>
               </div>
-              <p className="mt-1 text-sm leading-6 text-slate-600">
+              <p className="mt-1 text-sm text-slate-600">
                 {item.summary}
               </p>
               {item.guide?.length ? (
-                <details className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50/40 p-3">
-                  <summary className="cursor-pointer text-sm font-semibold text-emerald-800">
+                <details className="mt-4 rounded-lg border border-slate-200 px-4 py-3">
+                  <summary className="cursor-pointer text-sm font-semibold text-slate-700">
                     현장 바로쓰기 · {item.guide.length}개 단계
                   </summary>
                   <ContentGuide guide={item.guide} showLabel={false} embedded />
                 </details>
               ) : null}
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-4 text-xs text-slate-500">
                 {item.sourceOrg} · {item.sourceTitle} · v{item.version}
                 {item.reviewDate ? ` · 검토 ${item.reviewDate}` : ''}
               </p>
-              <p className="mt-1 text-xs text-amber-700">{item.disclaimer}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <p className="mt-1 text-xs text-slate-500">{item.disclaimer}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
                 {item.sourceUrl ? (
                   <a
                     href={item.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-blue-700 underline"
+                    className="action-secondary"
                   >
                     공식 출처 열기
                   </a>
                 ) : (
-                  <span className="min-h-11 rounded-lg border border-slate-100 px-3 py-2 text-xs text-slate-400">
+                  <span className="inline-flex min-h-11 items-center text-xs text-slate-500">
                     {item.sourceTitle ? '출처 문서 참고 (웹 링크 없음)' : '출처 미등록'}
                   </span>
                 )}
@@ -3887,14 +3891,14 @@ export default function TBMApp({
                     setView('edit');
                     setStep('tbm');
                   }}
-                  className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                  className="action-secondary"
                 >
                   현재 기록에 선택
                 </button>
                 <button
                   type="button"
                   onClick={() => openContentForm(item)}
-                  className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700"
+                  className="action-secondary"
                 >
                   편집
                 </button>
@@ -3903,7 +3907,7 @@ export default function TBMApp({
                   <button
                     type="button"
                     onClick={() => restoreBuiltin(item)}
-                    className="min-h-11 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700"
+                    className="action-secondary"
                   >
                     복구
                   </button>
@@ -3915,7 +3919,7 @@ export default function TBMApp({
                       setDeleteTarget(item);
                       setModal('delete-content');
                     }}
-                    className="min-h-11 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600"
+                    className="action-secondary is-delete"
                   >
                     삭제
                   </button>
@@ -3927,24 +3931,23 @@ export default function TBMApp({
         </div>
       )}
       {hiddenBuiltinItems.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-          <h3 className="font-semibold text-amber-900">숨긴 기본 콘텐츠</h3>
-          <p className="mt-1 text-xs text-amber-800">
+        <div className="panel">
+          <h3 className="section-title">숨긴 기본 콘텐츠</h3>
+          <p className="page-description mt-1">
             복구하면 콘텐츠 선택 목록에 다시 표시됩니다.
           </p>
-          <div className="mt-2 space-y-2">
+          <div className="row-list mt-4">
             {hiddenBuiltinItems.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-2 rounded-lg bg-white p-2"
               >
-                <span className="text-sm font-medium">
+                <span className="text-sm">
                   {item.presetLabel || item.title}
                 </span>
                 <button
                   type="button"
                   onClick={() => restoreBuiltin(item)}
-                  className="min-h-11 rounded-lg border border-emerald-200 px-3 text-xs font-semibold text-emerald-700"
+                  className="action-secondary"
                 >
                   복구
                 </button>
@@ -3958,28 +3961,28 @@ export default function TBMApp({
   );
 
   const renderSettings = () => (
-    <section className="settings-surface space-y-5">
-      <div className="flex items-center justify-between">
+    <section className="settings-surface space-y-4">
+      <div className="editor-toolbar">
         <button
           type="button"
           onClick={() => void goHome()}
-          className="min-h-11 rounded-lg px-2 text-sm font-semibold text-slate-600"
+          className="editor-back"
         >
-          ← 목록
+          <ArrowLeft size={16} aria-hidden="true" />
+          목록으로
         </button>
         <span className="text-xs text-slate-500">
           사용자 전용 암호화 보관함
         </span>
       </div>
-      <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-        <p className="eyebrow">SETTINGS</p>
-        <h1 className="text-2xl font-bold tracking-tight">설정·개인정보</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
+      <div className="panel">
+        <h1 className="page-title">설정·개인정보</h1>
+        <p className="page-description mt-1">
           기록과 사진은 암호화해 보관하고 사업장 계정별로 접근을 제한합니다.
           운영 화면 관리자는 다른 사업장의 기록을 열람할 수 없습니다.
         </p>
-        <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm">
-          <p className="font-semibold">현재 저장량</p>
+        <div className="inset-note mt-4">
+          <p className="font-semibold text-slate-900">현재 저장량</p>
           <p className="mt-1 text-slate-600">
             약 {(storage.estimateStorageBytes() / 1024).toFixed(1)} KB
           </p>
@@ -3990,8 +3993,10 @@ export default function TBMApp({
                 {megabytes(quota.limitBytes)} (
                 {Math.round((quota.usedBytes / quota.limitBytes) * 100)}%)
               </p>
+              {/* The native meter paints in the browser's own green, yellow and
+                  red. It stays for screen readers; the bar is drawn in app colours. */}
               <meter
-                className="mt-1 w-full"
+                className="sr-only"
                 aria-label="서버 저장공간 사용률"
                 min={0}
                 max={quota.limitBytes}
@@ -4000,6 +4005,20 @@ export default function TBMApp({
                 optimum={0}
                 value={quota.usedBytes}
               />
+              <svg className="usage-bar mt-2" aria-hidden="true">
+                <rect
+                  className={
+                    quota.usedBytes > quota.limitBytes * 0.95
+                      ? 'is-danger'
+                      : quota.usedBytes > quota.limitBytes * 0.8
+                        ? 'is-warn'
+                        : undefined
+                  }
+                  width={`${Math.min(100, (quota.usedBytes / quota.limitBytes) * 100)}%`}
+                  height="100%"
+                  rx="4"
+                />
+              </svg>
               <p className="mt-1 text-xs text-slate-500">
                 서버는 수정 이력을 모두 보관하므로 기록을 지워도 사용량이 줄지
                 않습니다.
@@ -4023,7 +4042,7 @@ export default function TBMApp({
                   있습니다. 홈 화면에 앱을 설치하면 보호될 가능성이 높습니다.{' '}
                   <button
                     type="button"
-                    className="underline"
+                    className="underline underline-offset-4"
                     onClick={async () => {
                       const persisted = await navigator.storage
                         .persist?.()
@@ -4069,7 +4088,7 @@ export default function TBMApp({
             setView('home');
             setMessage('기록을 목록에서 삭제했습니다. 이전 버전은 보관됩니다.');
           }}
-          className="mt-4 min-h-11 w-full rounded-lg border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700"
+          className="action-secondary is-danger mt-6"
         >
           모든 기록을 목록에서 삭제
         </button>
@@ -4102,7 +4121,7 @@ export default function TBMApp({
             initialFocus={recentInitialFocusRef}
             finalFocus={modalFinalFocusRef}
             showCloseButton={false}
-            className="recent-values-dialog top-auto bottom-0 max-h-[calc(100dvh-1rem)] max-w-none translate-y-0 rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-w-lg"
+            className="recent-values-dialog sheet-dialog top-auto bottom-0 max-h-[calc(100dvh-1rem)] max-w-none translate-y-0 rounded-b-none sm:max-w-lg"
           >
             <div className="flex items-center justify-between gap-3">
               <DialogHeader>
@@ -4117,21 +4136,21 @@ export default function TBMApp({
                     type="button"
                     ref={recentInitialFocusRef}
                     aria-label="최근 기록 닫기"
-                    className="min-h-11 min-w-11 rounded-lg text-sm font-semibold"
+                    className="action-secondary"
                   />
                 }
               >
                 닫기
               </DialogClose>
             </div>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="block text-sm text-slate-700">
               {label} 직접 입력
               <input
                 value={current[recentField]}
                 onChange={(event) =>
                   updateText(recentField, event.target.value)
                 }
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
+                className="mt-1 w-full"
               />
             </label>
             <div
@@ -4147,7 +4166,7 @@ export default function TBMApp({
                       updateText(recentField, value, 'now');
                       setModal(null);
                     }}
-                    className="min-h-11 w-full border-b border-slate-100 px-3 py-3 text-left break-words text-sm hover:bg-slate-50 focus-visible:bg-slate-50"
+                    className="list-option"
                   >
                     {value}
                   </button>
@@ -4163,7 +4182,7 @@ export default function TBMApp({
                 <button
                   type="button"
                   aria-label="입력 완료"
-                  className="action-primary justify-center"
+                  className="action-primary"
                 />
               }
             >
@@ -4185,7 +4204,7 @@ export default function TBMApp({
             initialFocus={riskInitialFocusRef}
             finalFocus={modalFinalFocusRef}
             showCloseButton={false}
-            className="top-auto bottom-0 max-h-[calc(100dvh-1rem)] max-w-none translate-y-0 rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:top-1/2 sm:bottom-auto sm:max-w-sm sm:-translate-y-1/2 sm:rounded-xl"
+            className="sheet-dialog top-auto bottom-0 max-h-[calc(100dvh-1rem)] max-w-none translate-y-0 rounded-b-none sm:top-1/2 sm:bottom-auto sm:max-w-sm sm:-translate-y-1/2 sm:rounded-xl"
           >
             <DialogClose
               aria-label="닫기"
@@ -4193,11 +4212,11 @@ export default function TBMApp({
                 <button
                   type="button"
                   aria-label="위험성평가 선택 닫기"
-                  className="absolute right-3 top-3 min-h-11 min-w-11 rounded-lg text-xl text-slate-500"
+                  className="icon-button absolute top-2 right-2"
                 />
               }
             >
-              ×
+              <X size={16} aria-hidden="true" />
             </DialogClose>
             <DialogHeader className="pr-10">
               <DialogTitle>위험성평가를 하시겠습니까?</DialogTitle>
@@ -4206,19 +4225,19 @@ export default function TBMApp({
                 작성완료로 이동합니다.
               </DialogDescription>
             </DialogHeader>
-            <DialogFooter className="mt-4 grid grid-cols-2 gap-2 bg-transparent p-0 sm:grid sm:grid-cols-2">
+            <DialogFooter className="grid grid-cols-2 gap-2 sm:grid sm:grid-cols-2">
               <button
                 type="button"
                 ref={riskInitialFocusRef}
                 onClick={() => chooseRisk('yes')}
-                className="min-h-11 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white"
+                className="action-primary"
               >
                 예
               </button>
               <button
                 type="button"
                 onClick={() => chooseRisk('no')}
-                className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+                className="action-secondary"
               >
                 아니오
               </button>
@@ -4228,7 +4247,7 @@ export default function TBMApp({
                 <button
                   type="button"
                   aria-label="위험성평가 선택 취소"
-                  className="mt-2 min-h-11 w-full rounded-lg text-sm text-slate-500"
+                  className="text-action min-h-11 w-full"
                 />
               }
             >
@@ -4268,7 +4287,7 @@ export default function TBMApp({
             initialFocus={libraryInitialFocusRef}
             finalFocus={modalFinalFocusRef}
             showCloseButton={false}
-            className="content-picker-dialog top-auto bottom-0 max-h-[calc(100dvh-1rem)] max-w-none translate-y-0 rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:top-1/2 sm:bottom-auto sm:max-w-2xl sm:-translate-y-1/2 sm:rounded-xl"
+            className="content-picker-dialog sheet-dialog top-auto bottom-0 max-h-[calc(100dvh-1rem)] max-w-none translate-y-0 rounded-b-none sm:top-1/2 sm:bottom-auto sm:max-w-2xl sm:-translate-y-1/2 sm:rounded-xl"
           >
             <div className="flex items-start justify-between gap-2">
               <DialogHeader>
@@ -4283,15 +4302,15 @@ export default function TBMApp({
                   <button
                     type="button"
                     aria-label="콘텐츠 선택 닫기"
-                    className="min-h-11 min-w-11 rounded-lg text-xl text-slate-500"
+                    className="icon-button -mt-2 -mr-2"
                   />
                 }
               >
-                ×
+                <X size={16} aria-hidden="true" />
               </DialogClose>
             </div>
             <div className="content-picker-body">
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() =>
@@ -4317,12 +4336,12 @@ export default function TBMApp({
                       );
                     })()
                   }
-                  className="min-h-11 rounded-lg bg-emerald-50 px-3 text-xs font-semibold text-emerald-700"
+                  className="action-secondary"
                 >
                   {allQuickSelected ? '전체 4개 해제' : '전체 4개 선택'}
                 </button>
                 <span
-                  className="rounded-lg bg-slate-100 px-3 py-3 text-xs font-semibold text-slate-600"
+                  className="inline-flex min-h-11 items-center text-sm text-slate-600"
                   aria-live="polite"
                 >
                   선택 {selectedCount}개
@@ -4346,7 +4365,7 @@ export default function TBMApp({
                   return (
                     <label
                       key={`quick-${preset.id}`}
-                      className={`flex min-h-11 items-center gap-2 rounded-lg border p-2 text-sm ${disabled ? 'cursor-not-allowed border-slate-100 text-slate-400' : 'cursor-pointer border-emerald-100 text-slate-700'}`}
+                      className={`flex min-h-11 items-center gap-3 rounded-lg border border-slate-200 px-3 text-sm ${disabled ? 'cursor-not-allowed text-slate-500' : 'cursor-pointer text-slate-700'}`}
                     >
                       <input
                         type="checkbox"
@@ -4356,11 +4375,10 @@ export default function TBMApp({
                         onChange={() => {
                           if (fallback) toggleDraftContent(fallback);
                         }}
-                        className="h-5 w-5 accent-emerald-600"
                       />
                       <span>{preset.label}</span>
                       {disabled && (
-                        <span className="ml-auto text-[11px]">숨김</span>
+                        <span className="ml-auto text-xs">숨김</span>
                       )}
                     </label>
                   );
@@ -4373,14 +4391,12 @@ export default function TBMApp({
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="콘텐츠 검색"
-                  className="min-h-11 rounded-lg border border-slate-200 px-3 text-sm"
                 />
                 <select
                   value={category}
                   onChange={(event) =>
                     setCategory(event.target.value as CategoryFilter)
                   }
-                  className="min-h-11 rounded-lg border border-slate-200 px-3 text-sm"
                 >
                   {CATEGORIES.map((item) => (
                     <option key={item}>{item}</option>
@@ -4403,7 +4419,7 @@ export default function TBMApp({
                     <label
                       key={item.id}
                       aria-label={`${item.presetLabel || item.title} 선택`}
-                      className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3"
+                      className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3"
                     >
                       <input
                         aria-label={`${item.presetLabel || item.title} 선택`}
@@ -4411,13 +4427,12 @@ export default function TBMApp({
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleDraftContent(item)}
-                        className="mt-1 h-5 w-5 accent-emerald-600"
                       />
                       <span>
-                        <span className="block font-semibold">
+                        <span className="block text-sm font-semibold">
                           {item.presetLabel || item.title}
                         </span>
-                        <span className="block text-xs leading-5 text-slate-500">
+                        <span className="block text-xs text-slate-500">
                           {item.summary}
                         </span>
                       </span>
@@ -4434,7 +4449,7 @@ export default function TBMApp({
                   <label
                     key={entry.id}
                     aria-label={`${entry.snapshot.presetLabel || entry.snapshot.title} 선택`}
-                    className="mt-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3"
+                    className="mt-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3"
                   >
                     <input
                       aria-label={`${entry.snapshot.presetLabel || entry.snapshot.title} 선택`}
@@ -4455,13 +4470,12 @@ export default function TBMApp({
                           ),
                         );
                       }}
-                      className="mt-1 h-5 w-5 accent-emerald-600"
                     />
                     <span>
-                      <span className="block font-semibold">
+                      <span className="block text-sm font-semibold">
                         {entry.snapshot.presetLabel || entry.snapshot.title}
                       </span>
-                      <span className="block text-xs text-amber-700">
+                      <span className="block text-xs text-warning">
                         현재 기록에 저장된 snapshot (라이브러리에서 삭제됨)
                       </span>
                     </span>
@@ -4472,14 +4486,14 @@ export default function TBMApp({
               <button
                 type="button"
                 onClick={closeLibrary}
-                className="min-h-11 flex-1 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700"
+                className="action-secondary flex-1"
               >
                 취소
               </button>
               <button
                 type="button"
                 onClick={applyDraftContents}
-                className="min-h-11 flex-1 rounded-lg bg-emerald-700 text-sm font-semibold text-white"
+                className="action-primary flex-1"
               >
                 적용
               </button>
@@ -4499,12 +4513,12 @@ export default function TBMApp({
           <AlertDialogContent
             initialFocus={deleteInitialFocusRef}
             finalFocus={modalFinalFocusRef}
-            className="max-w-[calc(100%-2rem)] p-5"
+            className="max-w-[calc(100%-2rem)]"
           >
             <AlertDialogHeader>
               <AlertDialogTitle>콘텐츠를 삭제할까요?</AlertDialogTitle>
               <AlertDialogDescription>
-                <strong className="block text-slate-900">
+                <strong className="block font-semibold text-slate-900">
                   “{deleteTarget.presetLabel || deleteTarget.title}”
                 </strong>
                 {deleteTarget.origin === 'builtin'
@@ -4512,10 +4526,10 @@ export default function TBMApp({
                   : '삭제 후 복구할 수 없습니다. 이미 작성한 일지의 snapshot은 그대로 보존됩니다.'}
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter className="mt-4 gap-2">
+            <AlertDialogFooter className="gap-2">
               <AlertDialogCancel
                 ref={deleteInitialFocusRef}
-                className="min-h-11 flex-1 text-sm sm:flex-none"
+                className="action-secondary flex-1 sm:flex-none"
               >
                 취소
               </AlertDialogCancel>
@@ -4525,7 +4539,7 @@ export default function TBMApp({
                   void deleteContent();
                 }}
                 disabled={libraryWriting}
-                className="min-h-11 flex-1 bg-red-600 text-sm font-semibold text-white sm:flex-none"
+                className="action-primary is-danger flex-1 sm:flex-none"
               >
                 삭제
               </AlertDialogAction>
@@ -4545,7 +4559,7 @@ export default function TBMApp({
             initialFocus={formInitialFocusRef}
             finalFocus={modalFinalFocusRef}
             showCloseButton={false}
-            className="top-auto bottom-0 max-h-[calc(100dvh-1rem)] max-w-none translate-y-0 overflow-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:top-1/2 sm:bottom-auto sm:max-w-2xl sm:-translate-y-1/2 sm:rounded-xl"
+            className="sheet-dialog top-auto bottom-0 max-h-[calc(100dvh-1rem)] max-w-none translate-y-0 overflow-auto rounded-b-none sm:top-1/2 sm:bottom-auto sm:max-w-2xl sm:-translate-y-1/2 sm:rounded-xl"
           >
             <fieldset disabled={libraryWriting} className="min-w-0">
               <div className="flex items-center justify-between">
@@ -4563,24 +4577,24 @@ export default function TBMApp({
                     <button
                       type="button"
                       aria-label="콘텐츠 폼 닫기"
-                      className="min-h-11 min-w-11 text-xl text-slate-500"
+                      className="icon-button -mt-2 -mr-2"
                     />
                   }
                 >
-                  ×
+                  <X size={16} aria-hidden="true" />
                 </DialogClose>
               </div>
               {contentFormError && (
                 <p
                   role="alert"
                   aria-live="assertive"
-                  className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700"
+                  className="app-alert is-danger mt-3"
                 >
                   {contentFormError}
                 </p>
               )}
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="text-sm font-medium">
+                <label className="block text-sm text-slate-700">
                   제목
                   <input
                     ref={formInitialFocusRef}
@@ -4588,10 +4602,10 @@ export default function TBMApp({
                     onChange={(event) =>
                       updateForm({ title: event.target.value })
                     }
-                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3"
+                    className="mt-1 w-full"
                   />
                 </label>
-                <label className="text-sm font-medium">
+                <label className="block text-sm text-slate-700">
                   카테고리
                   <select
                     value={contentForm.category}
@@ -4600,7 +4614,7 @@ export default function TBMApp({
                         category: event.target.value as ContentCategory,
                       })
                     }
-                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3"
+                    className="mt-1 w-full"
                   >
                     {CATEGORIES.filter(
                       (item): item is ContentCategory => item !== '전체',
@@ -4610,7 +4624,7 @@ export default function TBMApp({
                   </select>
                 </label>
               </div>
-              <label className="mt-3 block text-sm font-medium">
+              <label className="mt-3 block text-sm text-slate-700">
                 요약
                 <textarea
                   value={contentForm.summary}
@@ -4618,31 +4632,31 @@ export default function TBMApp({
                     updateForm({ summary: event.target.value })
                   }
                   rows={3}
-                  className="mt-1 w-full rounded-lg border border-slate-200 p-3"
+                  className="mt-1 w-full"
                 />
               </label>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="text-sm font-medium">
+                <label className="block text-sm text-slate-700">
                   출처 기관
                   <input
                     value={contentForm.sourceOrg}
                     onChange={(event) =>
                       updateForm({ sourceOrg: event.target.value })
                     }
-                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3"
+                    className="mt-1 w-full"
                   />
                 </label>
-                <label className="text-sm font-medium">
+                <label className="block text-sm text-slate-700">
                   출처 제목
                   <input
                     value={contentForm.sourceTitle}
                     onChange={(event) =>
                       updateForm({ sourceTitle: event.target.value })
                     }
-                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3"
+                    className="mt-1 w-full"
                   />
                 </label>
-                <label className="text-sm font-medium">
+                <label className="block text-sm text-slate-700">
                   출처 URL
                   <input
                     value={contentForm.sourceUrl}
@@ -4650,10 +4664,10 @@ export default function TBMApp({
                       updateForm({ sourceUrl: event.target.value })
                     }
                     placeholder="https://"
-                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3"
+                    className="mt-1 w-full"
                   />
                 </label>
-                <label className="text-sm font-medium">
+                <label className="block text-sm text-slate-700">
                   검토일
                   <input
                     value={contentForm.reviewDate}
@@ -4661,10 +4675,10 @@ export default function TBMApp({
                       updateForm({ reviewDate: event.target.value })
                     }
                     placeholder="YYYY.MM"
-                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3"
+                    className="mt-1 w-full"
                   />
                 </label>
-                <label className="text-sm font-medium">
+                <label className="block text-sm text-slate-700">
                   버전
                   <input
                     value={contentForm.version}
@@ -4672,11 +4686,11 @@ export default function TBMApp({
                       updateForm({ version: event.target.value })
                     }
                     placeholder="예: 1.1"
-                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-3"
+                    className="mt-1 w-full"
                   />
                 </label>
               </div>
-              <label className="mt-3 block text-sm font-medium">
+              <label className="mt-3 block text-sm text-slate-700">
                 주의사항
                 <textarea
                   value={contentForm.disclaimer}
@@ -4684,12 +4698,12 @@ export default function TBMApp({
                     updateForm({ disclaimer: event.target.value })
                   }
                   rows={2}
-                  className="mt-1 w-full rounded-lg border border-slate-200 p-3"
+                  className="mt-1 w-full"
                 />
               </label>
               <div className="mt-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold">입력 필드</h3>
+                  <h3 className="section-title">입력 필드</h3>
                   <button
                     type="button"
                     onClick={() =>
@@ -4706,7 +4720,7 @@ export default function TBMApp({
                         ],
                       })
                     }
-                    className="min-h-11 rounded-lg border border-slate-200 px-3 text-xs font-semibold"
+                    className="action-secondary"
                   >
                     + 필드 추가
                   </button>
@@ -4723,7 +4737,6 @@ export default function TBMApp({
                         updateFormField(index, { label: event.target.value })
                       }
                       placeholder="필드 라벨"
-                      className="min-h-11 rounded-lg border border-slate-200 px-2 text-sm"
                     />
                     <select
                       aria-label="필드 유형"
@@ -4733,14 +4746,13 @@ export default function TBMApp({
                           type: event.target.value as ContentFieldType,
                         })
                       }
-                      className="min-h-11 rounded-lg border border-slate-200 px-2 text-sm"
                     >
                       <option value="text">짧은 글</option>
                       <option value="textarea">긴 글</option>
                       <option value="boolean">확인</option>
                       <option value="select">선택</option>
                     </select>
-                    <label className="flex min-h-11 items-center gap-1 text-xs">
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
                         checked={field.required}
@@ -4761,7 +4773,7 @@ export default function TBMApp({
                           ),
                         })
                       }
-                      className="min-h-11 rounded-lg text-xs text-red-600"
+                      className="action-secondary is-delete"
                     >
                       삭제
                     </button>
@@ -4773,7 +4785,7 @@ export default function TBMApp({
                           updateFormField(index, { options })
                         }
                         placeholder="선택지(쉼표 구분)"
-                        className="min-h-11 rounded-lg border border-slate-200 px-2 text-sm sm:col-span-4"
+                        className="sm:col-span-4"
                       />
                     )}
                   </div>
@@ -4785,7 +4797,7 @@ export default function TBMApp({
                     <button
                       type="button"
                       aria-label="콘텐츠 폼 취소"
-                      className="min-h-11 flex-1 rounded-lg border border-slate-200 text-sm"
+                      className="action-secondary flex-1"
                     />
                   }
                 >
@@ -4794,7 +4806,7 @@ export default function TBMApp({
                 <button
                   type="button"
                   onClick={() => void saveContentFormAction()}
-                  className="min-h-11 flex-1 rounded-lg bg-emerald-700 text-sm font-semibold text-white"
+                  className="action-primary flex-1"
                 >
                   저장
                 </button>
@@ -4804,7 +4816,7 @@ export default function TBMApp({
                 storage.saveLibraryConflictCopy && (
                   <button
                     type="button"
-                    className="mt-3 min-h-11 w-full rounded-lg border border-amber-300 px-3 text-sm text-amber-900"
+                    className="action-secondary mt-3 w-full"
                     onClick={() => void saveContentFormAction(true)}
                   >
                     충돌한 입력을 별도 사본으로 보존
@@ -4861,7 +4873,7 @@ export default function TBMApp({
   return (
     <>
       {refreshing && (
-        <output className="fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow">
+        <output className="fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-[0_8px_24px_#0000000f]">
           다른 기기의 변경을 반영하는 중입니다.
         </output>
       )}
@@ -4912,12 +4924,12 @@ export default function TBMApp({
             className="mobile-brand"
             onClick={() => navigate('home')}
           >
-            <ShieldCheck size={25} aria-hidden="true" />
+            <ShieldCheck size={20} aria-hidden="true" />
             <span>TBM 안전기록</span>
           </button>
           <div className="breadcrumb">
             <span>워크스페이스</span>
-            <ChevronRight size={14} aria-hidden="true" />
+            <ChevronRight size={16} aria-hidden="true" />
             <strong>
               {navigation.find((item) => item.id === view)?.label}
             </strong>
@@ -4933,14 +4945,14 @@ export default function TBMApp({
         >
           {/* In-progress autosave must not insert/remove a row above the form. */}
           {((!saving && unsaved) || libraryUnsavedRef.current) && (
-            <output className="block border-b border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+            <output className="app-alert is-warn mb-4">
               {saving > 0
                 ? '변경 내용을 기기에 암호화 저장하고 있습니다.'
                 : '아직 저장되지 않은 내용이 있습니다. 이 화면을 유지해 주세요.'}
               {!saving && unsaved && (
                 <button
                   type="button"
-                  className="ml-3 underline"
+                  className="ml-3 underline underline-offset-4"
                   onClick={() => void persist(logsRef.current)}
                 >
                   기록 저장 다시 시도
@@ -4949,7 +4961,7 @@ export default function TBMApp({
               {!saving && unsaved && storage.saveConflictCopies && (
                 <button
                   type="button"
-                  className="ml-3 underline"
+                  className="ml-3 underline underline-offset-4"
                   onClick={() => void preserveConflictCopies()}
                 >
                   화면 변경을 새 초안으로 보존
@@ -4958,7 +4970,7 @@ export default function TBMApp({
               {!saving && libraryUnsavedRef.current && (
                 <button
                   type="button"
-                  className="ml-3 underline"
+                  className="ml-3 underline underline-offset-4"
                   onClick={() =>
                     void persistLibrary(
                       libraryUnsavedRef.current!,
@@ -4975,7 +4987,7 @@ export default function TBMApp({
                 storage.saveLibraryConflictCopy && (
                   <button
                     type="button"
-                    className="ml-3 underline"
+                    className="ml-3 underline underline-offset-4"
                     onClick={() =>
                       void persistLibrary(
                         libraryUnsavedRef.current!,
@@ -4991,7 +5003,7 @@ export default function TBMApp({
               {!saving && libraryUnsavedRef.current && (
                 <button
                   type="button"
-                  className="ml-3 underline"
+                  className="ml-3 underline underline-offset-4"
                   onClick={() => {
                     if (
                       !confirm(
@@ -5021,7 +5033,7 @@ export default function TBMApp({
           {view === 'library' && renderLibrary()}
           {view === 'settings' && renderSettings()}
           <footer className="workspace-footer">
-            <ShieldCheck size={14} aria-hidden="true" /> TBM 안전기록{' '}
+            <ShieldCheck size={16} aria-hidden="true" /> TBM 안전기록{' '}
             <span>작업 전 확인, 현장의 안전을 위한 기록</span>
           </footer>
         </main>
@@ -5036,7 +5048,7 @@ export default function TBMApp({
             aria-current={view === id ? 'page' : undefined}
           >
             <span>
-              <Icon size={21} aria-hidden="true" />
+              <Icon size={20} aria-hidden="true" />
             </span>
             {label}
           </button>

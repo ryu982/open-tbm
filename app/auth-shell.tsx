@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LoaderCircle, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { LoaderCircle, ShieldCheck } from 'lucide-react';
 import loginSafetyImage from './assets/tbm-login-safety.webp';
 
 export function AuthShell({ children }: { children: ReactNode }) {
@@ -28,7 +28,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <h2>
               작업 전 안전점검,
               <br />
-              기록으로 남기세요.
+              기록으로 남기세요
             </h2>
             <p className="auth-visual-description">
               현장에서 확인한 안전을
@@ -42,13 +42,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </p>
         </aside>
         <div className="auth-content">
-          <p className="auth-overline">
-            <LockKeyhole size={15} aria-hidden="true" />
-            나의 안전기록 시작하기
-          </p>
+          <p className="auth-overline">나의 안전기록 시작하기</p>
           {children}
           <p className="auth-security-note">
-            <ShieldCheck size={17} aria-hidden="true" />
+            <ShieldCheck size={16} aria-hidden="true" />
             기록과 사진은 암호화해 보관합니다.
           </p>
         </div>
@@ -61,9 +58,9 @@ export function LoginStatus() {
   return (
     <div className="auth-status">
       <div className="auth-status-icon" aria-hidden="true">
-        <LoaderCircle size={30} strokeWidth={1.8} />
+        <LoaderCircle size={20} />
       </div>
-      <h1>
+      <h1 className="page-title">
         로그인 상태를
         <br />
         확인하고 있어요
@@ -73,9 +70,6 @@ export function LoginStatus() {
       </output>
       <p className="auth-status-hint">잠시만 기다려 주세요.</p>
       <progress className="sr-only" aria-label="로그인 상태 확인 중" />
-      <div className="auth-progress" aria-hidden="true">
-        <span />
-      </div>
     </div>
   );
 }

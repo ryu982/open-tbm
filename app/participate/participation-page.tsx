@@ -151,9 +151,9 @@ export default function ParticipationPage({
     }
   }
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900">
-      <article className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <header className="mb-5 flex items-center justify-between gap-3 border-b border-slate-200 pb-3 font-bold text-emerald-800">
+    <main className="min-h-dvh bg-slate-50 px-4 py-6 text-slate-900">
+      <article className="panel mx-auto max-w-xl">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 text-sm font-semibold text-slate-900">
           TBM 안전기록 · 참여 확인
           {onClose && !data?.confirmedAt && (
             <button type="button" className="action-secondary" onClick={onClose}>
@@ -162,14 +162,11 @@ export default function ParticipationPage({
           )}
         </header>
         {error && (
-          <div
-            role="alert"
-            className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"
-          >
-            {error}
+          <div role="alert" className="app-alert is-warn mb-4">
+            <p>{error}</p>
             {!data && (
               <button
-                className="ml-3 underline"
+                className="action-secondary mt-3"
                 onClick={() => setReload((v) => v + 1)}
               >
                 다시 불러오기
@@ -177,31 +174,35 @@ export default function ParticipationPage({
             )}
           </div>
         )}
-        {!data && !error && <output>TBM 내용을 불러오고 있습니다.</output>}
+        {!data && !error && (
+          <output className="block text-sm text-slate-600">
+            TBM 내용을 불러오고 있습니다.
+          </output>
+        )}
         {data?.confirmedAt ? (
           <section aria-live="polite">
-            <h1 className="text-2xl font-bold">참여 확인을 마쳤습니다</h1>
-            <p className="mt-3">
+            <h1 className="page-title">참여 확인을 마쳤습니다</h1>
+            <p className="page-description mt-2">
               {data.name}님의 확인과 서명이 저장되었습니다.
             </p>
-            <p className="my-3 rounded-lg bg-emerald-50 p-3">
+            <p className="inset-note my-4">
               완료 시각: {signatureDate(data.confirmedAt)} (한국 시간)
             </p>
             {onClose ? (
-              <button type="button" className="action-primary mt-2" onClick={onClose}>
+              <button type="button" className="action-primary" onClick={onClose}>
                 확인 완료 · 기기 돌려주기
               </button>
             ) : (
-              <p>이제 페이지를 닫으셔도 됩니다.</p>
+              <p className="text-sm text-slate-600">이제 페이지를 닫으셔도 됩니다.</p>
             )}
           </section>
         ) : (
           data && (
             <>
-              <h1 className="mb-2 text-2xl font-bold">
-                {data.name}님, 참여한 TBM을 확인해 주세요.
+              <h1 className="page-title">
+                {data.name}님, 참여한 TBM을 확인해 주세요
               </h1>
-              <p className="mb-5 text-sm text-slate-600">
+              <p className="page-description mt-2 mb-6">
                 확인 기한: {signatureDate(data.expiresAt)} (한국 시간)
               </p>
               <BriefingDocument
@@ -213,11 +214,11 @@ export default function ParticipationPage({
                   event.preventDefault();
                   void submit();
                 }}
-                className="mt-6 border-t border-slate-200 pt-5"
+                className="mt-6 border-t border-slate-200 pt-6"
               >
-                <label className="flex min-h-11 items-start gap-3 rounded-xl bg-emerald-50 p-4">
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-slate-50 p-4 text-base text-slate-900">
                   <input
-                    className="mt-1 h-5 w-5 shrink-0"
+                    className="mt-0.5"
                     type="checkbox"
                     checked={agreed}
                     disabled={busy}
@@ -225,10 +226,10 @@ export default function ParticipationPage({
                   />
                   <span>{data.statement}</span>
                 </label>
-                <div className="my-3 flex items-center justify-between">
-                  <h2 className="font-bold">직접 서명</h2>
+                <div className="mt-6 mb-2 flex items-center justify-between gap-3">
+                  <h2 className="section-title">직접 서명</h2>
                   <button
-                    className="min-h-11 rounded-lg border border-slate-300 px-4"
+                    className="action-secondary"
                     disabled={busy}
                     type="button"
                     onClick={clear}
@@ -240,7 +241,7 @@ export default function ParticipationPage({
                   ref={canvas}
                   width={600}
                   height={200}
-                  className="w-full touch-none rounded-xl border border-slate-300 bg-white"
+                  className="w-full touch-none rounded-lg border border-slate-300 bg-white"
                   aria-label="손가락이나 펜으로 직접 서명해 주세요"
                   onPointerDown={start}
                   onPointerMove={move}
@@ -261,7 +262,7 @@ export default function ParticipationPage({
                 <button
                   type="submit"
                   disabled={busy || !agreed || !drawn}
-                  className="mt-4 min-h-12 w-full rounded-xl bg-emerald-800 p-3 font-semibold text-white disabled:opacity-40"
+                  className="action-primary mt-4 w-full"
                 >
                   {busy ? '서명 저장 중…' : '참여 확인 및 서명 제출'}
                 </button>
